@@ -1484,7 +1484,7 @@ class Descarga extends Modal {
         if (ruta) this.revisar(["--pdf", ruta]);
       };
       boton(fila, "Elegir un PDF…", () => archivo.click());
-      f.createDiv({ cls: "grafo-ref-ayuda", text: "Institucional: OpenAthens con la sesión de ego-browser (institucional.py --iniciar-sesion si venció). " +
+      f.createDiv({ cls: "grafo-ref-ayuda", text: "Institucional: OpenAthens con la sesión de ego-browser (si venció, se abre la ventana para entrar con tu cuenta y la descarga sigue sola). " +
         "Navegador: ego-browser abre el artículo y pulsa «PDF» como un usuario; si pide una verificación, avisa: la marcas tú, devuelves el control y sigue solo (espera hasta 10 min)." });
     }
     if (!alguna) this.escribir("\n✗ Detenido por otro motivo (ver arriba): resolverlo con la skill agregar-articulo.\n");

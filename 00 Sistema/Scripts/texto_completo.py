@@ -57,6 +57,7 @@ ETIQUETA_PENDIENTE = "pendiente-texto-completo"
 _ultimo = [0.0]
 _ult_institucional = [0.0]
 _sesion_vencida = [False]
+_sesion_vigente = [False]   # se bajó un PDF con la sesión en este proceso
 
 
 # --- red -------------------------------------------------------------------------------------------------
@@ -447,6 +448,7 @@ def via_institucional(r, carpeta, epmc, notas):
     res = institucional.descargar(r["doi"], tmp)
     _ult_institucional[0] = time.time()
     if res.get("estado") == "ok":
+        _sesion_vigente[0] = True
         with open(tmp, "rb") as f:
             datos = f.read()
         os.remove(tmp)

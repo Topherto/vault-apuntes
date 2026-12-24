@@ -9,6 +9,7 @@ Uso: python3 -I "00 Sistema/Scripts/institucional.py" --iniciar-sesion   (una ve
      python3 -I "00 Sistema/Scripts/institucional.py" --pendientes        (los ítems de Zotero con la etiqueta
                                                                           pendiente-texto-completo: baja, verifica, adjunta)
      python3 -I "00 Sistema/Scripts/institucional.py" 10.1016/j.wneu.2023.06.032 [DOI …] [--salida DIR]
+     python3 -I "00 Sistema/Scripts/institucional.py" --ver-cola | --cola | --quitar-cola DOI   (artículos que esperan la sesión)
      python3 -I "00 Sistema/Scripts/institucional.py" --cerrar            (cierra los espacios de ego-browser)
   El espacio de descargas se cierra solo al terminar el proceso, si sigue en manos del agente (2026-12-15).
   También se activa desde texto_completo.py con --institucional (apagado por defecto).
@@ -22,7 +23,11 @@ Cómo funciona (probado el 2026-10-27 con ScienceDirect):
    Elsevier (10.1016) se prueba primero la de ScienceDirect, armada con el PII.
  - La sesión se inicia UNA vez a mano (--iniciar-sesion: se abre una ventana de ego-browser y se le pasa el control;
    el usuario entra con la cuenta de su institución) y queda guardada en el navegador. Los espacios de trabajo nuevos
-   la heredan. Este script nunca ve ni guarda la contraseña. Si vence, sale «sin sesión» y se repite --iniciar-sesion.
+   la heredan. Este script nunca ve ni guarda la contraseña.
+ - Si la sesión venció al agregar un artículo, agregar_articulo.py lo anota en la cola (00 Sistema/Datos/
+   cola_institucional.json, fuera de git), abre la ventana, avisa y espera (10 min): cuando el usuario entra, sigue solo.
+   --iniciar-sesion hace la misma espera y después baja la cola (--sin-espera: solo abre la ventana). Durante la espera
+   solo se lee el título de la pestaña. La cola va de a uno, con pausa, hasta 10 por pasada y 3 intentos por artículo.
  - Por cada DOI, institucional.js (corre dentro de ego-browser) abre el redirector, lee del DOM el enlace al PDF
    (citation_pdf_url, o el «View PDF» del mismo PII), lo descarga con la sesión y lo guarda. ScienceDirect responde
    primero con una verificación anti-robot que solo resuelve un navegador real; el script navega al enlace y deja
@@ -37,7 +42,7 @@ Cómo funciona (probado el 2026-10-27 con ScienceDirect):
    (verificación anti-robot, 403). Las editoriales prohíben las descargas masivas automáticas: es para los pocos
    artículos pendientes de un apunte, no para bajar bibliotecas.
 """
-import atexit, json, os, re, shutil, subprocess, sys, time, urllib.error, urllib.parse, urllib.request
+import atexit, contextlib, fcntl, json, os, re, shutil, subprocess, sys, time, urllib.error, urllib.parse, urllib.request
 sys.path.insert(0, os.path.dirname(os.path.abspath(__file__)))  # config_vault.py (con -I no está en sys.path)
 import config_vault as cv  # noqa: E402
 
@@ -57,6 +62,11 @@ PAUSA = 8          # segundos entre artículos
 # artículo de acceso restringido (config.json): si la sesión sirve, la página nombra a la institución
 PAGINA_DE_PRUEBA = _INST.get("pagina_prueba") or ""
 SALIDA = "/tmp/pdf-institucional"
+VAULT = os.path.dirname(os.path.dirname(DIR_SCRIPTS))
+COLA = os.path.join(VAULT, "00 Sistema", "Datos", "cola_institucional.json")   # local: fuera de git
+ESPERA_MIN = 10    # minutos que se espera el inicio de sesión
+MAX_COLA = 10      # artículos de la cola por pasada (no es para bajar bibliotecas)
+MAX_INTENTOS = 3   # tras estos fallos (que no sean de sesión) un artículo de la cola ya no se reintenta solo
 
 
 # --- ego-browser ----------------------------------------------------------------------------------------------
@@ -81,7 +91,7 @@ def cerrar_espacio_descargas():
         print(f"  ego-browser: el espacio «{ESPACIO}» {m.group(1) if m else 'no respondió al cerrarlo'}", file=sys.stderr)
 
 
-def correr_js(modo, timeout=240, **datos):
+def correr_js(modo, timeout=240, espacio=None, **datos):
     """Ejecuta institucional.js en ego-browser. Devuelve el dict de la línea «RESULTADO {json}»."""
     if not ACTIVO:
         return {"estado": "error", "motivo": "acceso institucional no configurado (config.json → institucional)"}
@@ -92,7 +102,7 @@ def correr_js(modo, timeout=240, **datos):
         _cierre[0] = True
     with open(os.path.join(DIR_SCRIPTS, "institucional.js"), encoding="utf-8") as f:
         fuente = f.read()
-    entrada = {"modo": modo, "espacio": ESPACIO_LOGIN if modo == "iniciar" else ESPACIO,
+    entrada = {"modo": modo, "espacio": espacio or (ESPACIO_LOGIN if modo == "iniciar" else ESPACIO),
                "redirector": REDIRECTOR, "reconoce": RECONOCE, **datos}
     programa = f"const ENTRADA = {json.dumps(entrada, ensure_ascii=False)};\n" + fuente
     try:
@@ -115,6 +125,165 @@ def cerrar_espacios():
         prog = f"try {{ const r = await completeTaskSpace({json.dumps(nombre)}, {{ keep: false }}); cliLog(JSON.stringify(r)) }} catch (e) {{ cliLog('no existe: ' + e.message) }}"
         p = subprocess.run([EGO, "nodejs"], input=prog, capture_output=True, text=True, timeout=60)
         print(f"  {nombre}: {(p.stdout or p.stderr).strip()[:100]}")
+
+
+# --- inicio de sesión: abrir la ventana, avisar y esperar ---------------------------------------------------------
+def espacio_login():
+    """El último espacio de inicio de sesión en ego-browser ({} si no hay; None si ego-browser no respondió). Se leen solo su
+    dueño y los títulos de sus pestañas: ni la página ni lo que el usuario escribe en ella."""
+    prog = (f"const s = (await listTaskSpaces()).filter(x => x.name.startsWith({json.dumps(ESPACIO_LOGIN)})).sort((a, b) => b.id - a.id)[0]; "
+            "console.log('LOGIN ' + JSON.stringify(s ? { dueno: s.ownership, titulos: s.recentTabTitles || [] } : {}))")
+    try:
+        p = subprocess.run([EGO, "nodejs"], input=prog, capture_output=True, text=True, timeout=60)
+    except (OSError, subprocess.SubprocessError):
+        return None
+    m = re.search(r"LOGIN (\{.*\})", (p.stdout or "") + (p.stderr or ""))
+    try:
+        return json.loads(m.group(1)) if m else None
+    except ValueError:
+        return None
+
+
+def _llego(e):
+    """¿La ventana ya pasó el inicio de sesión? Al terminar, OpenAthens lleva a ScienceDirect."""
+    return any("sciencedirect" in t.lower() for t in e.get("titulos", []))
+
+
+def avisar(texto):
+    """Notificación de macOS con sonido y ego lite al frente."""
+    for orden in (["osascript", "-e", f"display notification {json.dumps(texto, ensure_ascii=False)} with title "
+                   "\"acceso institucional\" sound name \"Glass\""], ["open", "-b", "com.citrolabs.ego.lite"]):
+        with contextlib.suppress(OSError, subprocess.SubprocessError):
+            subprocess.run(orden, capture_output=True, timeout=15)
+
+
+def abrir_ingreso():
+    """Abre la ventana de inicio de sesión y cede el control al usuario; si ya hay una esperando, la usa. (ok, motivo).
+    Una ventana de un ingreso anterior es del usuario (el agente no puede usarla ni cerrarla): se abre otra."""
+    e = espacio_login()
+    if e and e.get("dueno") == "agentDelegatedToUser" and not _llego(e):
+        return True, "la ventana ya estaba abierta"
+    r = correr_js("iniciar", espacio=f"{ESPACIO_LOGIN} {time.strftime('%H%M%S')}" if e else None)
+    return r.get("estado") == "entregado", r.get("motivo", "")
+
+
+def esperar_ingreso(minutos=ESPERA_MIN, cada=5):
+    """Abre la ventana, avisa y espera a que el usuario entre. True si la sesión quedó abierta. La contraseña la escribe
+    el usuario: el script solo mira el título de la pestaña y, cuando llega a ScienceDirect, comprueba la sesión."""
+    prueba = PAGINA_DE_PRUEBA or "https://www.sciencedirect.com"
+    if _llego(espacio_login() or {}) and correr_js("comprobar", prueba=prueba).get("estado") == "ok":
+        print("   ✓ la sesión ya estaba abierta", flush=True)
+        return True
+    ok, motivo = abrir_ingreso()
+    if not ok:
+        print(f"   ✗ no se pudo abrir el inicio de sesión: {motivo}", flush=True)
+        return False
+    print(f"   ⚠ INICIO DE SESIÓN en ego lite: elige {NOMBRE} y entra con tu cuenta. Se espera hasta {minutos} min y "
+          "sigue solo.", flush=True)
+    avisar(f"Entra con tu cuenta de {NOMBRE} en ego lite; la descarga sigue sola")
+    limite = time.time() + minutos * 60
+    while time.time() < limite:
+        time.sleep(cada)
+        e = espacio_login()
+        if e is None:
+            continue
+        cerrado = e.get("dueno") != "agentDelegatedToUser"      # cerró la ventana o devolvió el control
+        if _llego(e) or cerrado:
+            est = correr_js("comprobar", prueba=prueba).get("estado")
+            if est == "ok" or (est == "sin_acceso" and _llego(e)):
+                print("   ✓ sesión iniciada" + (" (ya puedes cerrar esa ventana de ego lite)" if e else ""), flush=True)
+                return True
+            if cerrado:
+                print("   ✗ la ventana se cerró sin iniciar sesión", flush=True)
+                return False
+            time.sleep(15)      # llegó a la revista pero sin sesión: no insistir seguido
+    print(f"   ✗ no hubo inicio de sesión en {minutos} min", flush=True)
+    return False
+
+
+# --- cola de artículos que esperan la sesión ------------------------------------------------------------------------
+@contextlib.contextmanager
+def _cola():
+    """Lista de la cola, con bloqueo entre procesos; se guarda al salir si cambió."""
+    os.makedirs(os.path.dirname(COLA), exist_ok=True)
+    with open(COLA, "a+", encoding="utf-8") as f:
+        fcntl.flock(f, fcntl.LOCK_EX)
+        f.seek(0)
+        texto = f.read()
+        cola = json.loads(texto) if texto.strip() else []
+        yield cola
+        nuevo = json.dumps(cola, ensure_ascii=False, indent=1) + "\n"
+        if nuevo != texto:
+            f.seek(0)
+            f.truncate()
+            f.write(nuevo)
+
+
+def encolar(doi, carpeta, opciones=(), titulo=""):
+    """Anota un artículo que no se pudo bajar por falta de sesión. No duplica (mismo DOI y carpeta)."""
+    with _cola() as cola:
+        cola[:] = [c for c in cola if (c["doi"].lower(), c["carpeta"]) != (doi.lower(), carpeta)]
+        cola.append({"doi": doi, "carpeta": carpeta, "opciones": list(opciones), "titulo": titulo,
+                     "fecha": time.strftime("%Y-%m-%d"), "estado": "espera", "intentos": 0, "motivo": "sin sesión"})
+
+
+def quitar_de_cola(doi, carpeta=None):
+    if not doi or not os.path.exists(COLA):
+        return 0
+    with _cola() as cola:
+        antes = len(cola)
+        cola[:] = [c for c in cola if c["doi"].lower() != doi.lower() or (carpeta and c["carpeta"] != carpeta)]
+        return antes - len(cola)
+
+
+def leer_cola():
+    if not os.path.exists(COLA):
+        return []
+    with _cola() as cola:
+        return list(cola)
+
+
+def mostrar_cola():
+    cola = leer_cola()
+    print(f"{len(cola)} artículos en la cola")
+    for c in cola:
+        print(f"  {c['doi']} → {c['carpeta']} · {c['estado']} ({c['motivo']}) · {c['fecha']} · {c.get('titulo', '')[:70]}")
+
+
+def procesar_cola():
+    """Baja, de a uno y con pausa, los artículos de la cola con agregar_articulo.py. Los pedidos con --ejecutar quedan en
+    el vault; los demás, con la propuesta lista. Se detiene ante «sin sesión» o tres fallos seguidos."""
+    por_bajar = [c for c in leer_cola() if c["estado"] == "espera" and c["intentos"] < MAX_INTENTOS][:MAX_COLA]
+    seguidos = 0
+    for n, c in enumerate(por_bajar):
+        time.sleep(PAUSA)       # también antes del primero: acaba de bajarse otro artículo o de abrirse la sesión
+        try:
+            p = subprocess.run([sys.executable, "-I", os.path.join(DIR_SCRIPTS, "agregar_articulo.py"), c["doi"], "--carpeta",
+                                c["carpeta"], *c["opciones"], "--desde-cola"], cwd=VAULT, capture_output=True, text=True, timeout=600)
+            salida, codigo = p.stdout + p.stderr, p.returncode
+        except subprocess.TimeoutExpired:
+            salida, codigo = "sin respuesta en 10 min", 1
+        ultima = ([l.strip() for l in salida.splitlines() if l.strip()] or ["sin salida"])[-1][:200]
+        if "acceso institucional: sin sesión" in salida:
+            print("  · cola: la sesión no está abierta; queda para la próxima")
+            break
+        if codigo == 0 and "--ejecutar" in c["opciones"]:
+            print(f"  · cola: {c['doi']} agregado a «{c['carpeta']}»")
+            seguidos = 0
+            continue            # agregar_articulo.py ya lo quitó de la cola
+        bajado = "Propuesta, sin cambios" in salida or "Detenido (" in salida
+        motivo = "propuesta lista: repetir con --ejecutar" if codigo == 0 else ultima
+        with _cola() as cola:
+            for d in cola:
+                if (d["doi"], d["carpeta"]) == (c["doi"], c["carpeta"]):
+                    d["intentos"] += 0 if bajado else 1
+                    d["estado"], d["motivo"] = "bajado" if bajado else "espera", motivo
+        print(f"  · cola: {c['doi']}: " + ("PDF bajado; " if bajado else "no se bajó; ") + motivo)
+        seguidos = 0 if bajado else seguidos + 1
+        if seguidos >= 3:
+            print("  · cola: tres fallos seguidos; se detiene")
+            break
+    return len(por_bajar)
 
 
 # --- DOI → editorial --------------------------------------------------------------------------------------------
@@ -313,16 +482,24 @@ def main():
     args = sys.argv[1:]
     if not args or args[0] in ("-h", "--help"):
         sys.exit(__doc__)
-    salida, dois, modo = SALIDA, [], None
+    salida, dois, modo, espera = SALIDA, [], None, True
     while args:
         a = args.pop(0)
         if a == "--salida":
             salida = args.pop(0)
-        elif a in ("--iniciar-sesion", "--comprobar", "--pendientes", "--cerrar"):
+        elif a in ("--iniciar-sesion", "--comprobar", "--pendientes", "--cerrar", "--cola", "--ver-cola", "--quitar-cola", "--sin-espera"):
+            if a == "--sin-espera":
+                espera = False
+                continue
             modo = a
         else:
             dois.append(re.sub(r"^https?://(dx\.)?doi\.org/", "", a).strip())
     if modo == "--iniciar-sesion":
+        if espera:              # espera el ingreso y baja lo que quedó en la cola
+            if not esperar_ingreso():
+                sys.exit(1)
+            procesar_cola()
+            return
         r = correr_js("iniciar")
         print(r)
         if r.get("estado") == "entregado":
@@ -333,6 +510,14 @@ def main():
         r = correr_js("comprobar", prueba=PAGINA_DE_PRUEBA)
         print(r)
         sys.exit(0 if r.get("estado") == "ok" else 1)
+    elif modo == "--cola":
+        if not procesar_cola():
+            print("no hay artículos por bajar en la cola")
+    elif modo == "--ver-cola":
+        mostrar_cola()
+    elif modo == "--quitar-cola":
+        for d in dois:
+            print(f"  {d}: {quitar_de_cola(d)} quitados de la cola")
     elif modo == "--cerrar":
         cerrar_espacios()
     elif modo == "--pendientes":

@@ -81,7 +81,7 @@ Si tu universidad u hospital entra a las revistas por **OpenAthens**, el sistema
 }
 ```
 
-El redirector te lo da el portal de tu biblioteca. Luego: `python3 -I "00 Sistema/Scripts/institucional.py" --iniciar-sesion` (inicias sesión a mano en la ventana que se abre) y `--comprobar`. **El sistema nunca ve ni guarda tus credenciales.** Respeta las condiciones de tu biblioteca: es para los pocos artículos de un apunte, no para descargas masivas. Si tu institución usa EZproxy, hay que adaptar `institucional.js`.
+El redirector te lo da el portal de tu biblioteca. Luego: `python3 -I "00 Sistema/Scripts/institucional.py" --iniciar-sesion` (inicias sesión a mano en la ventana que se abre) y `--comprobar`. Cuando la sesión venza no hace falta repetirlo: al agregar un artículo se abre sola la ventana, y la descarga sigue cuando entras. Si no estás, el artículo queda en una cola (`--ver-cola`) y se baja la próxima vez que haya sesión. **El sistema nunca ve ni guarda tus credenciales.** Respeta las condiciones de tu biblioteca: es para los pocos artículos de un apunte, no para descargas masivas. Si tu institución usa EZproxy, hay que adaptar `institucional.js`.
 
 ## Estructura
 

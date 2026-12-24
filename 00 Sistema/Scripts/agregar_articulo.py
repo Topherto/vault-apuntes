@@ -8,7 +8,8 @@ Uso (desde la raíz del vault; con red, fuera del sandbox):
   python3 -I "00 Sistema/Scripts/agregar_articulo.py" <URL | DOI | PMID | PMCID> --carpeta "<carpeta>/…" --ejecutar  (aplica)
   python3 -I "00 Sistema/Scripts/agregar_articulo.py" [<DOI | PMID>] --pdf "~/Downloads/x.pdf" --carpeta "…" [--ejecutar]
   opciones: --navegador (si no hay PDF: ego-browser lo busca y lo baja como un usuario; una verificación la marcas tú;
-            --espera MIN, 10 por omisión) ·
+            --espera MIN, 10 por omisión, también para el inicio de sesión institucional) ·
+            --sin-espera (si la sesión institucional venció, solo lo anota en la cola, sin abrir la ventana ni esperar) ·
             --sigla SIGLA (revista nueva: la agrega al glosario como aprobada) · --autor NOMBRE (apellido o nombre corto del
             grupo que va en el nombre, en vez del propuesto; no cambia el estado: con REVISAR va con --aceptar) · --aceptar (guarda también con estado REVISAR o SIGLA_NO_APROBADA) · --permitir-duplicado (sigue aunque el
             DOI/PMID ya tenga ficha) · --sin-institucional (no prueba el acceso institucional de config.json; lo usa el lote del plugin) · --sin-zotero (no busca el PDF en Zotero) ·
@@ -266,6 +267,42 @@ def bajar_pdf(r, epmc, destino, usar_zotero, usar_inst):
             shutil.move(res["adjuntar"], destino)
             return f"Acceso institucional (OpenAthens, {tc.institucional.NOMBRE})", notas
     return None, notas
+
+
+def opciones_cola(args):
+    """Opciones del pedido que se repiten desde la cola (sin el identificador, la carpeta ni las de espera)."""
+    fuera = {"--sin-espera", "--desde-cola", "--institucional", "--navegador", "--forzar"}
+    out, i = [], 0
+    while i < len(args):
+        if args[i] in ("--coleccion", "--sigla", "--sociedad", "--etiqueta", "--autor"):
+            out += args[i:i + 2]
+            i += 1
+        elif args[i] in ("--carpeta", "--pdf", "--espera"):
+            i += 1
+        elif args[i].startswith("--") and args[i] not in fuera:
+            out.append(args[i])
+        i += 1
+    return out
+
+
+def esperar_sesion(r, epmc, destino, carpeta, opciones, notas, minutos, desde_cola):
+    """La sesión institucional venció: anota el artículo en la cola, abre el inicio de sesión y, cuando el usuario entra,
+    baja el PDF. Devuelve la fuente o None."""
+    inst = tc.institucional
+    if desde_cola:
+        return None
+    inst.encolar(r["doi"], carpeta, opciones, (epmc or {}).get("title", ""))
+    print("   · sin sesión institucional: queda en la cola y se baja cuando la haya (institucional.py --ver-cola)", flush=True)
+    if not minutos or not inst.esperar_ingreso(minutos):
+        return None
+    tc._sesion_vencida[0] = False
+    res = tc.via_institucional(r, os.path.dirname(destino), epmc, notas)
+    if res:
+        shutil.move(res["adjuntar"], destino)
+        return f"Acceso institucional (OpenAthens, {inst.NOMBRE})"
+    if not tc._sesion_vencida[0]:      # con sesión y aun así sin PDF: esperar no lo arregla
+        inst.quitar_de_cola(r["doi"], carpeta)
+    return None
 
 
 SUPLEMENTO = re.compile(r"^\s*(protocol(\s+for)?|supplementary\s+(appendix|material|information|data)|"
@@ -591,7 +628,9 @@ def main():
     if not a or a[0] in ("-h", "--help"):
         sys.exit(__doc__)
     banderas = {"--ejecutar", "--aceptar", "--permitir-duplicado", "--institucional", "--sin-zotero",
-                "--sin-agregar-zotero", "--forzar", "--navegador", "--como-articulo", "--sin-institucional"}
+                "--sin-agregar-zotero", "--forzar", "--navegador", "--como-articulo", "--sin-institucional",
+                "--sin-espera", "--desde-cola"}
+    originales = sys.argv[1:]
     op, entrada, carpeta, pdf_local, coleccion, sigla_nueva, espera_min = set(), None, None, None, None, None, 10
     sociedad, etiqueta, autor_fijo = None, None, None
     while a:
@@ -668,6 +707,7 @@ def main():
         for ficha, pdf in dup:
             print(f"   ✓ ya está: [[Adjuntos/Fichas de PDF/{ficha[:-3]}]] → {pdf}")
         if dup and "--permitir-duplicado" not in op:
+            tc.institucional.quitar_de_cola(r.get("doi"))
             sys.exit("   Detenido: el artículo ya tiene ficha (usar --permitir-duplicado para otra copia en otra carpeta).")
         if not dup:
             print("   no hay ficha con ese DOI o PMID")
@@ -693,6 +733,9 @@ def main():
             sys.exit("   ✗ sin identificador no se puede bajar: pasar --pdf")
         fuente, notas = bajar_pdf(r, epmc, pdf_tmp, "--sin-zotero" not in op,
                                   "--sin-institucional" not in op)   # --institucional: aceptado, ya es lo normal
+        if not fuente and tc._sesion_vencida[0]:   # sin sesión: a la cola y, salvo --sin-espera, abrir el ingreso y seguir
+            fuente = esperar_sesion(r, epmc, pdf_tmp, carpeta, opciones_cola(originales), notas,
+                                    0 if op & {"--sin-espera", "--desde-cola"} else espera_min, "--desde-cola" in op)
         if not fuente:
             for n in notas:
                 print(f"   · {n}")
@@ -707,6 +750,8 @@ def main():
     paginas, esperadas = tc.paginas_pdf(pdf_tmp), tc.paginas_esperadas(epmc)
     aviso_pag = f" ⚠ PDF incompleto: {paginas} de {esperadas} páginas" if (paginas and esperadas and paginas < esperadas) else ""
     print(f"   ✓ {fuente} · {paginas or '?'} páginas{aviso_pag}")
+    if "--desde-cola" not in op:            # el PDF ya está y hay quien vea el resultado: sale de la cola
+        tc.institucional.quitar_de_cola(r.get("doi"), carpeta)
     if motivo := suplemento(pdf_tmp, paginas, esperadas):
         os.replace(pdf_tmp, os.path.join(trabajo, "suplemento.rechazado.pdf"))   # al repetir se vuelve a buscar
         sys.exit(f"   ✗ el PDF no es el artículo sino material suplementario ({motivo}). Repetir con --navegador y "
@@ -795,6 +840,7 @@ def main():
         sys.exit(f"   ✗ ya existe {destino_rel}: no se sobrescribe")
     shutil.copyfile(pdf_tmp, destino_abs)
     print(f"   ✓ PDF copiado: {destino_rel}")
+    tc.institucional.quitar_de_cola(r.get("doi"), carpeta)
     item = dict(res, ruta_actual=destino_rel, nombre=os.path.basename(destino_rel), estado="AGREGADO",
                 estado_nombre="normalizado", categoria="guia" if guia else "articulo", **({"sociedad": soc} if guia else {}))
     lote = os.path.join(trabajo, "ficha.json")
@@ -847,4 +893,8 @@ def main():
 
 
 if __name__ == "__main__":
-    main()
+    try:
+        main()
+    finally:   # si este artículo se bajó con la sesión, se aprovecha para los que la esperaban (también si main() se detuvo)
+        if "--desde-cola" not in sys.argv and tc._sesion_vigente[0]:
+            tc.institucional.procesar_cola()
