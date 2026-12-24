@@ -19,8 +19,12 @@ const MIRAR = (e) => {
   o.reto = !!document.querySelector('iframe[src*="challenges.cloudflare.com"], iframe[src*="hcaptcha.com"], iframe[src*="recaptcha"], .cf-turnstile, .g-recaptcha, .h-captcha') ||
     /^(just a moment|un momento|attention required)/i.test(document.title)
   document.querySelectorAll('[data-ingreso]').forEach((x) => x.removeAttribute('data-ingreso'))
+  if (segura && (host === e.hostOpcion || host === e.hostClave)) {   // aviso de cookies que tapa la página: solo las necesarias
+    const c = [...document.querySelectorAll('button')].filter((x) => visible(x) && /^((accept|allow|only|use|aceptar|solo|sólo) )?(only |solo |sólo )?(strictly )?(necessary|essential|las necesarias|necesarias)( cookies)?( only)?$|^(reject|decline|rechazar)( all| todas?| todo)?( cookies)?$/i.test(x.innerText.trim()))
+    if (c.length) { c[0].setAttribute('data-ingreso', 'cookies'); o.cookies = true }
+  }
   if (segura && host === e.hostOpcion) {
-    const a = [...document.querySelectorAll('a, button')].filter((x) => visible(x) && new RegExp(e.opcion, 'i').test(x.innerText))
+    const a = [...document.querySelectorAll('a, button, [role="link"], [role="button"]')].filter((x) => visible(x) && new RegExp(e.opcion, 'i').test(x.innerText))
     if (a.length === 1) { a[0].setAttribute('data-ingreso', 'opcion'); o.opcion = true }
   }
   const claves = [...document.querySelectorAll('input[type="password"]')].filter(visible)
@@ -47,22 +51,25 @@ try {
   task = await taskSpace(ENTRADA.espacio)
   const p = task.page('p1')
   await p.goto(ENTRADA.url)
-  let elegida = 0, enviada = 0, sinRellenar = 0, reto = 0, fin = null
+  let elegida = 0, enviada = 0, sinRellenar = 0, reto = 0, cookies = 0, fin = null
   while (!fin && Date.now() - inicio < 75000) {
     await p.waitForTimeout(1500)
     let v
     try { v = await p.evaluate(MIRAR, ENTRADA) } catch { continue }   // la página está cambiando
-    if (new RegExp(ENTRADA.destino, 'i').test(v.host)) fin = ['ok', enviada ? 'sesión iniciada con la clave guardada' : 'la sesión seguía abierta']
+    if (new RegExp(ENTRADA.destino, 'i').test(v.host)) fin = ['ok', enviada ? 'sesión iniciada con la clave guardada' : elegida ? 'sesión iniciada (la institución aún recordaba tu ingreso)' : 'la sesión seguía abierta']
     else if (v.reto) { if (++reto > 6) fin = ['usuario', 'pide una verificación'] }
     else if (enviada) {
       if (v.clave && Date.now() - enviada > 9000) fin = ['rechazado', 'la página no aceptó la clave guardada']
       else if (Date.now() - enviada > 30000) fin = ['usuario', 'pide otro paso (¿segundo factor?)']
     }
+    else if (v.cookies && cookies < 3) { cookies++; await p.click('[data-ingreso="cookies"]', { label: 'Rechazar cookies opcionales' }) }
     else if (v.rellena) { enviada = Date.now(); await p.click('[data-ingreso="boton"]', { label: 'Iniciar sesión' }) }
     else if (v.clave && v.host === ENTRADA.hostClave) { if (++sinRellenar > 5) fin = ['usuario', 'el navegador no rellenó la clave guardada'] }
+    else if (!v.opcion && !elegida && Date.now() - inicio > 30000) break
     else if (v.opcion && !elegida) { elegida = Date.now(); await p.click('[data-ingreso="opcion"]', { label: 'Elegir cuenta institucional' }) }
   }
   await terminar(...(fin || ['usuario', elegida ? 'el ingreso no avanzó' : 'no se encontró la opción de cuenta']))
 } catch (e) {
+  try { await task.finish({ keep: [] }) } catch { /* el usuario tiene el control */ }
   resultado({ estado: 'error', motivo: String((e && e.message) || e).slice(0, 300) })
 }
