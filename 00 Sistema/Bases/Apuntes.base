@@ -1,0 +1,214 @@
+filters:
+  and:
+    - '!file.inFolder("00 Sistema")'
+    - or:
+        - tipo == "articulo"
+        - tipo == "clase"
+        - tipo == "manual"
+        - tipo == "reporte-notebooklm"
+formulas:
+  apunte: link(file, file.basename)
+  articulo: link(file, primer_autor + " " + año)
+  tipo_apunte: if(tipo == "articulo", "Artículo", if(tipo == "clase", "Clase", if(tipo == "manual", "Manual", "Reporte NotebookLM")))
+  curso_o_area: if(curso, curso, if(rotacion, rotacion, if(area, area, "")))
+  fecha: if(fecha_creacion, fecha_creacion, if(fecha_agregado, fecha_agregado, if(generado, generado, "")))
+  carpeta: file.folder
+  estudio: if(fecha_ultima_revision, "✓ Estudiado", "Pendiente")
+  dias_desde_estudio: if(fecha_ultima_revision, ((number(today()) - number(date(fecha_ultima_revision))) / 86400000).round(), "")
+  grupo_estudio: if(curso, curso, file.folder.split("/")[1])
+  flashcards: file.backlinks.filter(value.asFile().properties.tipo == "flashcards" && link(value.asFile().properties.apunte).asFile() == file).map(link(value.asFile(), value.asFile().properties.aliases[0]))
+  desenlace_primario_texto: desenlace_primario.toString().lower()
+  desenlaces_secundarios_texto: desenlaces_secundarios.map(value.toString()).join(" | ").lower()
+properties:
+  formula.apunte:
+    displayName: Apunte
+  formula.articulo:
+    displayName: Artículo
+  formula.tipo_apunte:
+    displayName: Tipo
+  formula.curso_o_area:
+    displayName: Curso o área
+  formula.fecha:
+    displayName: Agregado
+  formula.carpeta:
+    displayName: Carpeta
+  formula.estudio:
+    displayName: Estudio
+  formula.dias_desde_estudio:
+    displayName: Días desde el último estudio
+  formula.grupo_estudio:
+    displayName: Curso o rotación
+  note.fecha_ultima_revision:
+    displayName: Último estudio
+  formula.flashcards:
+    displayName: Flashcards
+  formula.desenlace_primario_texto:
+    displayName: Desenlace primario (texto, para filtrar)
+  formula.desenlaces_secundarios_texto:
+    displayName: Desenlaces secundarios (texto, para filtrar)
+  note.titulo:
+    displayName: Título
+  note.año:
+    displayName: Año
+  note.revista_abrev:
+    displayName: Revista
+  note.tipo_estudio:
+    displayName: Tipo de estudio
+  note.especialidad:
+    displayName: Especialidad
+  note.n_pacientes:
+    displayName: N
+  note.n_estudios_incluidos:
+    displayName: N estudios
+  note.orden_curso:
+    displayName: N.º curso
+  note.curso:
+    displayName: Curso
+  note.poblacion:
+    displayName: Población
+  note.intervencion:
+    displayName: Intervención
+  note.comparador:
+    displayName: Comparador
+  note.desenlace_primario:
+    displayName: Desenlace primario
+  note.resultado_primario:
+    displayName: Resultado primario
+  note.desenlaces_secundarios:
+    displayName: Desenlaces secundarios
+  note.conclusion:
+    displayName: Conclusión de los autores
+  note.rotacion:
+    displayName: Rotación
+  note.patologia_o_tema:
+    displayName: Patología o tema
+  note.farmacos_o_tecnicas:
+    displayName: Fármacos o técnicas
+  note.perlas_clinicas:
+    displayName: Perlas clínicas
+  note.descripcion:
+    displayName: Descripción
+views:
+  - type: table
+    name: Todos los apuntes
+    groupBy:
+      property: formula.tipo_apunte
+      direction: ASC
+    order:
+      - formula.apunte
+      - formula.curso_o_area
+      - formula.fecha
+      - formula.flashcards
+      - formula.carpeta
+    sort:
+      - property: formula.fecha
+        direction: DESC
+  - type: table
+    name: Control de estudio
+    groupBy:
+      property: formula.grupo_estudio
+      direction: ASC
+    order:
+      - formula.apunte
+      - formula.estudio
+      - fecha_ultima_revision
+      - formula.dias_desde_estudio
+      - formula.tipo_apunte
+      - orden_curso
+    sort:
+      - property: formula.estudio
+        direction: DESC
+      - property: fecha_ultima_revision
+        direction: ASC
+      - property: orden_curso
+        direction: ASC
+  - type: table
+    name: Artículos
+    filters:
+      and:
+        - tipo == "articulo"
+    order:
+      - formula.articulo
+      - año
+      - titulo
+      - revista_abrev
+      - tipo_estudio
+      - especialidad
+      - rotacion
+      - n_pacientes
+      - n_estudios_incluidos
+      - curso
+      - orden_curso
+    sort:
+      - property: año
+        direction: DESC
+  - type: table
+    name: Matriz - Ensayos y Cohortes
+    filters:
+      and:
+        - tipo == "articulo"
+        - '!tipo_estudio.contains("Revisión narrativa")'
+        - '!tipo_estudio.contains("Revisión clínica")'
+        - '!tipo_estudio.contains("Debate Pro-Con")'
+        - '!tipo_estudio.contains("Editorial")'
+        - '!tipo_estudio.contains("Procedimiento o protocolo")'
+    order:
+      - formula.articulo
+      - año
+      - tipo_estudio
+      - n_pacientes
+      - n_estudios_incluidos
+      - poblacion
+      - intervencion
+      - comparador
+      - desenlace_primario
+      - resultado_primario
+      - desenlaces_secundarios
+      - conclusion
+    sort:
+      - property: año
+        direction: ASC
+    columnSize:
+      note.poblacion: 251
+      note.desenlaces_secundarios: 262
+  - type: table
+    name: Matriz - Revisiones y Seminarios
+    filters:
+      and:
+        - tipo == "articulo"
+        - or:
+            - tipo_estudio.contains("Revisión narrativa")
+            - tipo_estudio.contains("Revisión clínica")
+            - tipo_estudio.contains("Debate Pro-Con")
+            - tipo_estudio.contains("Guía clínica")
+            - tipo_estudio.contains("Procedimiento o protocolo")
+    order:
+      - formula.articulo
+      - año
+      - rotacion
+      - tipo_estudio
+      - patologia_o_tema
+      - farmacos_o_tecnicas
+      - perlas_clinicas
+      - conclusion
+    sort:
+      - property: año
+        direction: DESC
+    columnSize:
+      note.patologia_o_tema: 220
+      note.perlas_clinicas: 320
+      note.conclusion: 280
+  - type: table
+    name: Enlazan esta nota
+    filters:
+      and:
+        - file.hasLink(this.file)
+    order:
+      - formula.apunte
+      - formula.tipo_apunte
+      - año
+      - tipo_estudio
+      - descripcion
+    sort:
+      - property: año
+        direction: DESC

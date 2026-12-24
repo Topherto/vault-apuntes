@@ -1,0 +1,31 @@
+{
+  "_ayuda": "Configuración del vault. Edítala al instalar; la leen los scripts con config_vault.py. Ver README.md.",
+  "vault": {
+    "nombre_obsidian": "",
+    "_nombre_obsidian": "Nombre del vault en Obsidian (el que muestra `obsidian vaults`). Vacío: el nombre de la carpeta del vault."
+  },
+  "transcripcion": {
+    "vocabulario": "Clase de medicina en español.",
+    "_vocabulario": "Frase que orienta a Whisper (idioma, tema, términos). Ej.: «Clase de cardiología en español de México.»"
+  },
+  "zotero": {
+    "coleccion_raiz": "Apuntes"
+  },
+  "anki": {
+    "mazo_raiz": "Apuntes"
+  },
+  "red": {
+    "identificador": "vault-apuntes",
+    "_identificador": "Nombre de la herramienta que se envía a PubMed, Crossref y OpenAlex. Sin datos personales."
+  },
+  "respaldos": "~/.vault-apuntes/respaldos",
+  "_respaldos": "Carpeta fuera del vault (y fuera de OneDrive/iCloud) para respaldos de láminas y copias de PDF originales.",
+  "institucional": {
+    "activo": false,
+    "nombre": "",
+    "openathens_redirector": "",
+    "texto_reconocimiento": "",
+    "pagina_prueba": "",
+    "_ayuda": "Acceso a artículos con la suscripción de tu institución vía OpenAthens (opcional). nombre: «Universidad X». openathens_redirector: «https://go.openathens.net/redirector/<dominio>?url=». texto_reconocimiento: texto (regex, sin distinguir mayúsculas) que la editorial muestra cuando reconoce tu institución, ej. «UNIVERSIDAD X». pagina_prueba: un artículo de acceso restringido para --comprobar. Tus credenciales nunca se guardan: inicias sesión a mano en el navegador."
+  }
+}

@@ -1,0 +1,29 @@
+{
+  "env": {
+    "FORCE_PROMPT_CACHING_5M": "1"
+  },
+  "hooks": {
+    "Stop": [
+      {
+        "hooks": [
+          {
+            "type": "command",
+            "command": "python3 -I \"$CLAUDE_PROJECT_DIR/00 Sistema/Scripts/uso_tokens.py\" --hook",
+            "timeout": 30
+          }
+        ]
+      }
+    ],
+    "SessionEnd": [
+      {
+        "hooks": [
+          {
+            "type": "command",
+            "command": "python3 -I \"$CLAUDE_PROJECT_DIR/00 Sistema/Scripts/uso_tokens.py\" --hook",
+            "timeout": 30
+          }
+        ]
+      }
+    ]
+  }
+}

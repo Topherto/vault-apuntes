@@ -1,0 +1,9 @@
+{
+  "id": "destacados-pdf",
+  "name": "Destacados de PDF",
+  "version": "0.1.0",
+  "minAppVersion": "1.5.0",
+  "description": "Pega cada destacado de PDF++ en la nota de destacados de su PDF (enlazada en la ficha del PDF) y, con el primero, pregunta si crearla o usar otra nota.",
+  "author": "vault-apuntes",
+  "isDesktopOnly": true
+}

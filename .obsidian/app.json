@@ -1,0 +1,10 @@
+{
+  "alwaysUpdateLinks": true,
+  "userIgnoreFilters": [
+    "00 Sistema/"
+  ],
+  "promptDelete": false,
+  "spellcheck": true,
+  "vimMode": false,
+  "trashOption": "local"
+}

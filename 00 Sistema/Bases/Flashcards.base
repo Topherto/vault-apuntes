@@ -1,0 +1,67 @@
+filters:
+  and:
+    - '!file.inFolder("00 Sistema")'
+formulas:
+  nota_flashcards: link(file, aliases[0])
+  apunte_enlace: apunte
+  notas_de_flashcards: file.backlinks.filter(value.asFile().properties.tipo == "flashcards" && link(value.asFile().properties.apunte).asFile() == file).map(link(value.asFile(), value.asFile().properties.aliases[0]))
+  tiene_flashcards: if(file.backlinks.filter(value.asFile().properties.tipo == "flashcards" && link(value.asFile().properties.apunte).asFile() == file).length > 0, "Sí", "No")
+  articulo: link(file, primer_autor + " " + año)
+  carpeta: file.folder
+properties:
+  formula.nota_flashcards:
+    displayName: Nota de flashcards
+  formula.apunte_enlace:
+    displayName: Apunte
+  note.mazo:
+    displayName: Mazo
+  note.n_tarjetas:
+    displayName: Tarjetas
+  note.fecha_creacion:
+    displayName: Creada
+  note.fecha_actualizacion:
+    displayName: Actualizada
+  formula.notas_de_flashcards:
+    displayName: Flashcards
+  formula.tiene_flashcards:
+    displayName: ¿Tiene flashcards?
+  formula.articulo:
+    displayName: Artículo
+  formula.carpeta:
+    displayName: Carpeta
+  note.estado:
+    displayName: Estado
+views:
+  - type: table
+    name: Notas de flashcards
+    filters:
+      and:
+        - tipo == "flashcards"
+    groupBy:
+      property: mazo
+      direction: ASC
+    order:
+      - formula.nota_flashcards
+      - formula.apunte_enlace
+      - n_tarjetas
+      - fecha_creacion
+      - fecha_actualizacion
+    sort:
+      - property: fecha_actualizacion
+        direction: DESC
+  - type: table
+    name: Artículos y sus flashcards
+    filters:
+      and:
+        - tipo == "articulo"
+    groupBy:
+      property: formula.tiene_flashcards
+      direction: DESC
+    order:
+      - formula.articulo
+      - formula.carpeta
+      - estado
+      - formula.notas_de_flashcards
+    sort:
+      - property: año
+        direction: DESC

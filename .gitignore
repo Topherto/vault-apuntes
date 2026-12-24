@@ -1,0 +1,57 @@
+# Lista blanca: solo se versiona texto (notas, Bases, scripts, configuración y ajustes de Obsidian).
+# PDF, imágenes, audio y video quedan fuera: un vault de residencia pesa decenas de GB y las notas, pocos MB.
+*
+!*/
+!.gitignore
+!*.md
+!*.base
+!*.canvas
+!LICENSE
+!00 Sistema/config.json
+!00 Sistema/Scripts/**/*.py
+!00 Sistema/Scripts/**/*.js
+!00 Sistema/Scripts/**/*.sh
+!00 Sistema/Scripts/**/*.swift
+!.obsidian/snippets/*.css
+!Adjuntos/Esquemas/**/*.svg
+!Adjuntos/Esquemas/**/*.json
+!.obsidian/types.json
+!.obsidian/app.json
+!.obsidian/appearance.json
+!.obsidian/core-plugins.json
+!.obsidian/community-plugins.json
+!.obsidian/hotkeys.json
+!.obsidian/templates.json
+
+# Cachés de PubMed (relaciones_fichas.py y plugin grafo-referencias), registro de índices de PDF y de flashcards en Anki.
+!00 Sistema/Datos/PubMed/*.json
+!00 Sistema/Datos/indices_pdf.csv
+!00 Sistema/Datos/Flashcards/*.json
+
+# Plugins: solo los propios del vault (grafo-referencias, destacados-pdf); los de la comunidad se instalan desde Obsidian.
+.obsidian/plugins/*
+!.obsidian/plugins/grafo-referencias/
+!.obsidian/plugins/grafo-referencias/*.js
+!.obsidian/plugins/grafo-referencias/*.json
+!.obsidian/plugins/grafo-referencias/*.css
+# destacados-pdf: el código; su data.json (vínculos de los PDF sin ficha) queda fuera.
+!.obsidian/plugins/destacados-pdf/
+!.obsidian/plugins/destacados-pdf/main.js
+!.obsidian/plugins/destacados-pdf/manifest.json
+
+# Copias de trabajo de Claude Code, papelera y temas.
+.claude/worktrees/
+.obsidian/themes/
+.trash/
+.claudian/
+# .claude/ sí se versiona (skills, subagentes y settings.json); settings.local.json queda fuera por la lista blanca.
+!.claude/settings.json
+# Registro de uso de tokens: personal.
+00 Sistema/Registros/uso_tokens.csv
+!instalar.sh
+
+# Cachés de OpenAlex y PubMed: se regeneran al usarlas
+00 Sistema/Datos/OpenAlex/
+00 Sistema/Datos/PubMed/relaciones*.json
+00 Sistema/Datos/PubMed/resumenes-grafo.json
+00 Sistema/Datos/PubMed/recomendados-grafo.json

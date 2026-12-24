@@ -1,0 +1,76 @@
+.grafo-ref { display: flex; flex-direction: column; padding: 0 !important; overflow: hidden; }
+.grafo-ref-barra { display: flex; align-items: center; gap: 6px; padding: 6px 10px; border-bottom: 1px solid var(--background-modifier-border); }
+.grafo-ref-titulo { flex: 1; font-size: var(--font-ui-small); color: var(--text-muted); white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+.grafo-ref-cuerpo { flex: 1; display: flex; min-height: 0; }
+.grafo-ref-lienzo { flex: 1; position: relative; min-width: 0; overflow: hidden; }
+.grafo-ref-lienzo canvas { display: block; cursor: grab; }
+.grafo-ref-tip { display: none; position: absolute; max-width: 380px; max-height: 60%; overflow: auto; padding: 8px 10px; border-radius: 6px;
+  background: var(--background-secondary); border: 1px solid var(--background-modifier-border); box-shadow: var(--shadow-s);
+  font-size: var(--font-ui-small); pointer-events: none; z-index: 2; }
+.grafo-ref-tip.fijo { pointer-events: auto; }
+.grafo-ref-tip-titulo { font-weight: 600; margin-bottom: 2px; }
+.grafo-ref-tip-meta { color: var(--text-muted); }
+.grafo-ref-tip-abstract { margin-top: 6px; }
+.grafo-ref-tip-abstract p, .grafo-ref-abstract p { margin: 0 0 0.9em; }
+.grafo-ref-panel { width: 340px; flex-shrink: 0; overflow-y: auto; padding: 10px 14px; border-left: 1px solid var(--background-modifier-border);
+  font-size: var(--font-ui-small); }
+.grafo-ref-panel h4 { margin: 4px 0 6px; font-size: var(--font-ui-medium); line-height: 1.3; }
+.grafo-ref-panel h5 { margin: 14px 0 4px; }
+.grafo-ref-meta { color: var(--text-muted); margin-bottom: 8px; }
+.grafo-ref-props { width: 100%; border-collapse: collapse; }
+.grafo-ref-props td { padding: 2px 4px; border-bottom: 1px solid var(--background-modifier-border); vertical-align: top; }
+.grafo-ref-props td:first-child { color: var(--text-muted); width: 40%; }
+.grafo-ref-botones { display: flex; flex-wrap: wrap; gap: 6px; margin: 10px 0; }
+.grafo-ref-abstract { line-height: 1.45; }
+.grafo-ref-alerta { color: var(--text-on-accent); background: var(--background-modifier-error); padding: 4px 8px; border-radius: 4px; margin-bottom: 6px; }
+.grafo-ref-leyenda { margin-top: 10px; display: flex; flex-direction: column; gap: 2px; }
+.grafo-ref-ley-vault { color: var(--interactive-accent); }
+.grafo-ref-ley-fuera { color: var(--text-faint); }
+.grafo-ref-ley-retractado { color: var(--text-error); }
+.grafo-ref-pestanas { display: flex; gap: 4px; margin-bottom: 8px; }
+.grafo-ref-pestanas button.is-active { background: var(--interactive-accent); color: var(--text-on-accent); }
+.grafo-ref-campo { margin-bottom: 10px; display: flex; flex-direction: column; gap: 3px; }
+.grafo-ref-campo label { font-weight: 600; }
+.grafo-ref-fila { display: flex; align-items: center; gap: 6px; margin-bottom: 6px; }
+.grafo-ref-carpeta { display: flex; gap: 6px; }
+.grafo-ref-carpeta input { flex: 1; min-width: 0; }
+.grafo-ref-ayuda { color: var(--text-muted); font-size: var(--font-ui-smaller); }
+.grafo-ref-gradiente { height: 10px; border-radius: 3px; margin-top: 4px; }
+.grafo-ref-gradiente-ext { display: flex; justify-content: space-between; color: var(--text-muted); font-size: var(--font-ui-smaller); }
+.grafo-ref-faltantes { display: flex; flex-direction: column; gap: 6px; margin-top: 8px; }
+.grafo-ref-faltante { border-bottom: 1px solid var(--background-modifier-border); padding-bottom: 4px; }
+.grafo-ref-faltante .grafo-ref-botones { margin: 4px 0 0; }
+.grafo-ref-faltante.en-grafo .grafo-ref-faltante-texto { cursor: pointer; }
+.grafo-ref-faltante.en-grafo .grafo-ref-faltante-texto:hover { color: var(--text-accent); }
+.grafo-ref-log { max-height: 320px; overflow: auto; font-size: var(--font-ui-smaller); white-space: pre-wrap; background: var(--background-secondary); padding: 8px; border-radius: 4px; }
+.grafo-ref-opciones { margin: 8px 0; }
+/* Panel lateral del artículo (VistaArticulo) */
+.grafo-ref-articulo { font-size: var(--font-ui-small); padding: 10px 14px; }
+.grafo-ref-articulo h4 { margin: 4px 0 6px; font-size: var(--font-ui-medium); line-height: 1.3; }
+.grafo-ref-seccion { margin-top: 12px; }
+.grafo-ref-seccion > summary { font-weight: 600; cursor: pointer; margin-bottom: 6px; }
+.grafo-ref-lista { display: flex; flex-direction: column; }
+.grafo-ref-item { padding: 3px 4px; border-bottom: 1px solid var(--background-modifier-border); cursor: pointer; color: var(--text-muted); line-height: 1.35; }
+.grafo-ref-item.sin-enlace { cursor: default; }
+.grafo-ref-item:hover { background: var(--background-modifier-hover); }
+.grafo-ref-item.con-ficha { color: var(--text-normal); border-left: 3px solid var(--interactive-accent); padding-left: 6px; }
+.grafo-ref-item.retractado b { color: var(--text-error); }
+.grafo-ref-item .grafo-ref-botones { margin: 4px 0 2px; }
+/* Buscador PubMed (VistaBuscador) */
+.grafo-ref-consulta { flex: 1; min-width: 0; }
+.grafo-ref-filtros { display: flex; flex-wrap: wrap; gap: 4px 12px; margin-bottom: 6px; align-items: center; }
+.grafo-ref-filtro { display: flex; align-items: center; gap: 4px; color: var(--text-muted); }
+.grafo-ref-anio-in { width: 5ch; }
+.grafo-ref-clic { cursor: pointer; }
+.grafo-ref-clic:hover { color: var(--text-accent); }
+.grafo-ref-envault { color: var(--interactive-accent); font-size: var(--font-ui-smaller); }
+.grafo-ref-resultado { color: var(--text-normal); }
+.grafo-ref-resultado .grafo-ref-meta { margin: 2px 0; font-size: var(--font-ui-smaller); }
+.grafo-ref-resultado .grafo-ref-botones { margin: 4px 0 2px; }
+.grafo-ref-anios { display: flex; flex-direction: column; gap: 1px; margin-top: 4px; }
+.grafo-ref-anio { display: flex; align-items: center; gap: 6px; cursor: pointer; padding: 0 2px; }
+.grafo-ref-anio:hover, .grafo-ref-anio.activo { background: var(--background-modifier-hover); }
+.grafo-ref-anio-y { width: 4ch; color: var(--text-muted); }
+.grafo-ref-anio-barra { flex: 1; height: 10px; }
+.grafo-ref-anio-barra > div { height: 100%; background: var(--interactive-accent); border-radius: 2px; min-width: 1px; }
+.grafo-ref-anio-n { width: 6ch; text-align: right; color: var(--text-muted); }

@@ -1,0 +1,8 @@
+{
+  "enabledCssSnippets": [
+    "ocultar-propiedades",
+    "ajustar-mermaid",
+    "iconos-carpetas"
+  ],
+  "showRibbon": true
+}

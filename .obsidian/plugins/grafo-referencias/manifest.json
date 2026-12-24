@@ -1,0 +1,9 @@
+{
+  "id": "grafo-referencias",
+  "name": "Grafo de referencias",
+  "version": "0.1.0",
+  "minAppVersion": "1.5.0",
+  "description": "Grafo de las referencias de un artículo con la caché de OpenAlex del vault (00 Sistema/Datos/OpenAlex/obras.json).",
+  "author": "vault-apuntes",
+  "isDesktopOnly": true
+}

@@ -1,0 +1,15 @@
+{
+  "tamaño": "global",
+  "color": "año",
+  "colorDesde": "#fcffcc",
+  "colorHasta": "#61e577",
+  "escalaAño": "percentil",
+  "nodos": "todos",
+  "niveles": 2,
+  "umbral": 3,
+  "citadoPor": false,
+  "maxCitadoPor": 50,
+  "maxNodos": 300,
+  "faltantes": "vault",
+  "resaltarFaltantes": true
+}

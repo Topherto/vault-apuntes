@@ -1,0 +1,27 @@
+/* ===================================================================
+   Ajuste responsive de diagramas Mermaid al ancho de la ventana/panel
+   ===================================================================
+   Garantiza que todos los diagramas Mermaid se adapten automáticamente
+   al 100% del ancho del panel de lectura/edición sin requerir
+   desplazamiento horizontal ni alterar la vista de la ventana.
+   =================================================================== */
+
+.mermaid,
+.block-language-mermaid {
+    display: flex !important;
+    justify-content: center !important;
+    align-items: center !important;
+    width: 100% !important;
+    max-width: 100% !important;
+    overflow-x: auto !important;
+    margin: 1.5rem auto !important;
+    padding: 0.5rem 0 !important;
+}
+
+.mermaid svg,
+.block-language-mermaid svg {
+    display: block !important;
+    max-width: 100% !important;
+    height: auto !important;
+    margin: 0 auto !important;
+}

@@ -1,0 +1,296 @@
+filters:
+  and:
+    - tipo == "ficha-pdf"
+    - categoria != "docente"
+formulas:
+  documento: if(primer_autor && año, link(pdf, primer_autor + " " + año), link(pdf, archivo))
+  ficha: link(file, "Ficha")
+  apunte_enlace: if(apunte, link(apunte), if(referenciado_en && referenciado_en.length > 0, link(referenciado_en[0]), ""))
+  abstract: if(conclusion_abstract, link(file.path + "#Abstract", "Abstract"), "")
+  dias_desde_revision: if(fecha_ultima_revision, ((number(today()) - number(date(fecha_ultima_revision))) / 86400000).round(), "nunca")
+properties:
+  formula.documento:
+    displayName: Documento
+  formula.ficha:
+    displayName: Ficha
+  formula.apunte_enlace:
+    displayName: Apunte
+  formula.abstract:
+    displayName: Abstract
+  formula.dias_desde_revision:
+    displayName: Días desde la última revisión
+  note.titulo:
+    displayName: Título
+  note.primer_autor:
+    displayName: Primer autor
+  note.año:
+    displayName: Año
+  note.revista:
+    displayName: Revista
+  note.categoria:
+    displayName: Categoría
+  note.sociedad:
+    displayName: Sociedad
+  note.doi:
+    displayName: DOI
+  note.pmid:
+    displayName: PMID
+  note.ensayo_clinico:
+    displayName: Ensayo
+  note.tipo_openalex:
+    displayName: Tipo (OpenAlex)
+  note.tema_openalex:
+    displayName: Tema (OpenAlex)
+  note.citas_globales:
+    displayName: Citas
+  note.fwci:
+    displayName: FWCI
+  note.percentil_citas:
+    displayName: Percentil citas
+  note.acceso_abierto:
+    displayName: Acceso abierto
+  note.conclusion_abstract:
+    displayName: Conclusión (abstract)
+  note.editorial:
+    displayName: Editorial
+  note.comentarios:
+    displayName: Comentarios
+  note.cartas:
+    displayName: Cartas
+  note.errata:
+    displayName: Fe de erratas
+  note.suplementario:
+    displayName: Suplementario
+  note.estado_lectura:
+    displayName: Lectura
+  note.fecha_ultima_revision:
+    displayName: Última revisión
+  note.n_revisiones:
+    displayName: N.º revisiones
+  note.carpeta:
+    displayName: Carpeta
+views:
+  - type: table
+    name: Toda la bibliografía
+    order:
+      - formula.documento
+      - año
+      - titulo
+      - revista
+      - categoria
+      - citas_globales
+      - percentil_citas
+      - formula.apunte_enlace
+      - estado_lectura
+      - formula.ficha
+    sort:
+      - property: año
+        direction: DESC
+      - property: primer_autor
+        direction: ASC
+    columnSize:
+      note.titulo: 380
+  - type: table
+    name: Artículos
+    filters:
+      and:
+        - categoria == "articulo"
+    order:
+      - formula.documento
+      - año
+      - titulo
+      - revista
+      - tipo_openalex
+      - citas_globales
+      - fwci
+      - percentil_citas
+      - acceso_abierto
+      - doi
+      - pmid
+      - formula.apunte_enlace
+      - formula.ficha
+    sort:
+      - property: año
+        direction: DESC
+      - property: primer_autor
+        direction: ASC
+    columnSize:
+      note.titulo: 380
+  - type: table
+    name: Guías y protocolos
+    filters:
+      or:
+        - categoria == "guia"
+        - categoria == "protocolo"
+    order:
+      - formula.documento
+      - año
+      - titulo
+      - sociedad
+      - revista
+      - categoria
+      - formula.apunte_enlace
+      - formula.ficha
+    sort:
+      - property: año
+        direction: DESC
+    columnSize:
+      note.titulo: 380
+  - type: table
+    name: Libros y capítulos
+    filters:
+      and:
+        - categoria != "articulo"
+        - categoria != "guia"
+        - categoria != "protocolo"
+    order:
+      - formula.documento
+      - año
+      - titulo
+      - categoria
+      - carpeta
+      - formula.ficha
+    sort:
+      - property: año
+        direction: DESC
+    columnSize:
+      note.titulo: 380
+  - type: table
+    name: Por revista
+    filters:
+      and:
+        - categoria == "articulo"
+        - revista
+    groupBy:
+      property: revista
+      direction: ASC
+    order:
+      - formula.documento
+      - año
+      - titulo
+      - citas_globales
+      - formula.apunte_enlace
+    sort:
+      - property: año
+        direction: DESC
+  - type: table
+    name: Por autor
+    filters:
+      and:
+        - primer_autor
+    groupBy:
+      property: primer_autor
+      direction: ASC
+    order:
+      - formula.documento
+      - año
+      - titulo
+      - revista
+      - categoria
+      - formula.apunte_enlace
+    sort:
+      - property: año
+        direction: DESC
+  - type: table
+    name: Por año
+    filters:
+      and:
+        - año
+    groupBy:
+      property: año
+      direction: DESC
+    order:
+      - formula.documento
+      - titulo
+      - revista
+      - categoria
+      - formula.apunte_enlace
+  - type: table
+    name: Por tema
+    filters:
+      and:
+        - tema_openalex
+    groupBy:
+      property: tema_openalex
+      direction: ASC
+    order:
+      - formula.documento
+      - año
+      - titulo
+      - revista
+      - citas_globales
+      - formula.apunte_enlace
+    sort:
+      - property: año
+        direction: DESC
+  - type: table
+    name: Ensayos clínicos
+    filters:
+      and:
+        - ensayo_clinico
+    order:
+      - ensayo_clinico
+      - formula.documento
+      - año
+      - titulo
+      - revista
+      - formula.apunte_enlace
+    sort:
+      - property: año
+        direction: DESC
+  - type: table
+    name: Editorial, comentarios, erratas y suplementario
+    filters:
+      or:
+        - editorial
+        - comentarios
+        - errata
+        - suplementario
+    order:
+      - formula.documento
+      - año
+      - revista
+      - editorial
+      - comentarios
+      - cartas
+      - errata
+      - suplementario
+      - formula.apunte_enlace
+    sort:
+      - property: año
+        direction: DESC
+  - type: table
+    name: Abstracts y conclusiones
+    filters:
+      and:
+        - conclusion_abstract
+    order:
+      - formula.documento
+      - año
+      - revista
+      - formula.abstract
+      - conclusion_abstract
+    sort:
+      - property: año
+        direction: DESC
+    columnSize:
+      note.conclusion_abstract: 600
+  - type: table
+    name: Seguimiento de lectura
+    filters:
+      or:
+        - estado_lectura
+        - fecha_ultima_revision
+    groupBy:
+      property: estado_lectura
+      direction: ASC
+    order:
+      - formula.documento
+      - titulo
+      - fecha_ultima_revision
+      - formula.dias_desde_revision
+      - n_revisiones
+      - formula.apunte_enlace
+    sort:
+      - property: fecha_ultima_revision
+        direction: ASC

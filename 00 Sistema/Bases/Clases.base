@@ -1,0 +1,106 @@
+filters:
+  and:
+    - tipo == "estado-clase"
+formulas:
+  clase_enlace: link(file, clase)
+  video_enlace: if(video, link(video, "Video"), "")
+  mp3: if(audio, link(audio, "mp3"), "falta")
+  transcripcion_enlace: if(transcripcion_nota, link(transcripcion_nota, "Transcripción"), "falta")
+  apunte_enlace: if(apunte, link(apunte, "Apunte"), "")
+  laminas_enlace: if(laminas_nota, link(laminas_nota, "Láminas"), if(laminas_video, "PDF del video (por migrar)", if(laminas_curso, "solo PDF del curso", "faltan")))
+  pdf_enlace: if(laminas_pdf, link(laminas_pdf, "PDF"), "")
+  tiene_apunte: if(apunte, "Sí", "No")
+properties:
+  formula.clase_enlace:
+    displayName: Clase
+  formula.video_enlace:
+    displayName: Video
+  formula.mp3:
+    displayName: mp3
+  formula.transcripcion_enlace:
+    displayName: Transcripción
+  formula.apunte_enlace:
+    displayName: Apunte
+  formula.laminas_enlace:
+    displayName: Láminas
+  formula.pdf_enlace:
+    displayName: PDF
+  formula.tiene_apunte:
+    displayName: ¿Tiene apunte?
+  note.orden_curso:
+    displayName: N.º
+  note.grupo_curso:
+    displayName: Curso › módulo
+  note.n_material:
+    displayName: N.º material
+  note.material:
+    displayName: Material complementario
+  note.actualizado:
+    displayName: Actualizado
+views:
+  - type: table
+    name: Clases
+    groupBy:
+      property: grupo_curso
+      direction: ASC
+    order:
+      - orden_curso
+      - formula.clase_enlace
+      - formula.video_enlace
+      - formula.mp3
+      - formula.transcripcion_enlace
+      - formula.apunte_enlace
+      - formula.laminas_enlace
+      - formula.pdf_enlace
+      - n_material
+      - material
+      - actualizado
+    sort:
+      - property: orden_curso
+        direction: ASC
+    columnSize:
+      note.material: 320
+  - type: table
+    name: Con apunte
+    filters:
+      and:
+        - formula.tiene_apunte == "Sí"
+    groupBy:
+      property: grupo_curso
+      direction: ASC
+    order:
+      - orden_curso
+      - formula.clase_enlace
+      - formula.apunte_enlace
+      - formula.transcripcion_enlace
+      - formula.laminas_enlace
+      - formula.pdf_enlace
+      - n_material
+      - material
+    sort:
+      - property: orden_curso
+        direction: ASC
+    columnSize:
+      note.material: 320
+  - type: table
+    name: Sin apunte
+    filters:
+      and:
+        - formula.tiene_apunte == "No"
+    groupBy:
+      property: grupo_curso
+      direction: ASC
+    order:
+      - orden_curso
+      - formula.clase_enlace
+      - formula.mp3
+      - formula.transcripcion_enlace
+      - formula.laminas_enlace
+      - formula.pdf_enlace
+      - n_material
+      - material
+    sort:
+      - property: orden_curso
+        direction: ASC
+    columnSize:
+      note.material: 320

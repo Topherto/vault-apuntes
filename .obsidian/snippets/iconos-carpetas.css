@@ -1,0 +1,44 @@
+/* ==========================================================================
+   Iconos para Carpetas del Vault
+   Asigna iconos visuales en el explorador de archivos sin alterar nombres en disco.
+   Solo trae las carpetas del sistema; agrega las tuyas al final.
+   ========================================================================== */
+
+/* Regla común de espaciado y alineación para los iconos */
+.nav-folder-title:is(
+  [data-path="00 Sistema"],
+  [data-path="Adjuntos"],
+  [data-path="Conceptos"],
+  [data-path^="00 Sistema/"],
+  [data-path^="Adjuntos/"]
+) > .nav-folder-title-content::before {
+  display: inline-block;
+  margin-right: 6px;
+  font-size: 1.05em;
+  vertical-align: -0.05em;
+  line-height: 1;
+}
+
+/* Carpetas raíz */
+.nav-folder-title[data-path="00 Sistema"] > .nav-folder-title-content::before { content: "⚙️"; }
+.nav-folder-title[data-path="Adjuntos"] > .nav-folder-title-content::before { content: "📎"; }
+.nav-folder-title[data-path="Conceptos"] > .nav-folder-title-content::before { content: "💡"; }
+
+/* Subcarpetas de 00 Sistema */
+.nav-folder-title[data-path="00 Sistema/Bases"] > .nav-folder-title-content::before { content: "🗄️"; }
+.nav-folder-title[data-path="00 Sistema/Plantillas"] > .nav-folder-title-content::before { content: "📑"; }
+.nav-folder-title[data-path="00 Sistema/Procedimientos"] > .nav-folder-title-content::before { content: "🧭"; }
+.nav-folder-title[data-path="00 Sistema/Registros"] > .nav-folder-title-content::before { content: "📜"; }
+.nav-folder-title[data-path="00 Sistema/Scripts"] > .nav-folder-title-content::before { content: "🐍"; }
+.nav-folder-title[data-path="00 Sistema/Vocabularios"] > .nav-folder-title-content::before { content: "🏷️"; }
+
+/* Subcarpetas de Adjuntos */
+.nav-folder-title[data-path="Adjuntos/Fichas de PDF"] > .nav-folder-title-content::before { content: "📄"; }
+.nav-folder-title[data-path="Adjuntos/Fichas de clase"] > .nav-folder-title-content::before { content: "🎬"; }
+.nav-folder-title[data-path="Adjuntos/Transcripciones de clases"] > .nav-folder-title-content::before { content: "📝"; }
+.nav-folder-title[data-path="Adjuntos/Flashcards"] > .nav-folder-title-content::before { content: "🗂️"; }
+.nav-folder-title[data-path="Adjuntos/Esquemas"] > .nav-folder-title-content::before { content: "📐"; }
+
+/* Tus carpetas, por ejemplo:
+.nav-folder-title[data-path="Cardiología"] > .nav-folder-title-content::before { display: inline-block; margin-right: 6px; content: "🫀"; }
+*/

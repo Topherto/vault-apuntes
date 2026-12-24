@@ -1,0 +1,89 @@
+/* Oculta propiedades poco relevantes para leer el apunte.
+   Solo afecta la vista de la nota (edición, lectura y vistas previas al pasar el cursor).
+   El panel lateral "Propiedades del archivo" y el modo fuente siguen mostrando todas.
+   Activar o desactivar en Configuración → Apariencia → Fragmentos CSS.
+   Para mostrar una propiedad de nuevo, borrar su línea. Creado 2026-10-18.
+   Solo actúa en las notas que tienen la propiedad citekey (los apuntes de artículos): en las notas
+   de concepto y las demás, aliases, tipo y tags siguen visibles. Limitado así el 2026-10-18. */
+
+:is(.markdown-source-view, .markdown-reading-view, .markdown-embed)
+.metadata-properties:has(> .metadata-property[data-property-key="citekey"])
+> .metadata-property:is(
+  [data-property-key="titulo"],
+  [data-property-key="autores"],
+  [data-property-key="grupo"],
+  [data-property-key="primer_autor"],
+  [data-property-key="autor_correspondencia"],
+  [data-property-key="revista"],
+  [data-property-key="volumen"],
+  [data-property-key="numero"],
+  [data-property-key="paginas"],
+  [data-property-key="fecha_publicacion"],
+  [data-property-key="fecha_publicacion_online"],
+  [data-property-key="seccion_revista"],
+  [data-property-key="doi"],
+  [data-property-key="pdf"],
+  [data-property-key="aliases"],
+  [data-property-key="citekey"],
+  [data-property-key="tipo"],
+  [data-property-key="idioma"],
+  [data-property-key="pmid"],
+  [data-property-key="issn"],
+  [data-property-key="url"],
+  [data-property-key="tipo_publicacion"],
+  [data-property-key="mesh"],
+  [data-property-key="tags"],
+  [data-property-key="n_referencias"],
+  [data-property-key="n_citas"],
+  [data-property-key="percentil_citas"],
+  [data-property-key="n_citas_fuente"],
+  [data-property-key="n_citas_fecha"],
+  [data-property-key="periodo_estudio"],
+  [data-property-key="n_sitios"],
+  [data-property-key="n_intervencion"],
+  [data-property-key="n_comparador"],
+  [data-property-key="desenlaces_secundarios"],
+  [data-property-key="curso"],
+  [data-property-key="orden_curso"],
+  [data-property-key="fecha_agregado"],
+  [data-property-key="fecha_creacion"]
+) {
+  display: none;
+}
+
+/* cssclasses solo sirve para activar reglas como la siguiente; no se muestra en la nota. */
+:is(.markdown-source-view, .markdown-reading-view, .markdown-embed) .metadata-property[data-property-key="cssclasses"] { display: none; }
+
+/* Revisiones narrativas (cssclasses: revision-narrativa, ver el punto 9 del procedimiento):
+   no tienen pacientes propios, desenlace ni resultado primario, así que esas tres propiedades no se muestran. Agregado 2026-10-18. */
+.revision-narrativa .metadata-property:is([data-property-key="n_pacientes"], [data-property-key="desenlace_primario"], [data-property-key="resultado_primario"]) { display: none; }
+
+/* Debates Pro-Con (cssclasses: debate, ver el punto 9 del procedimiento): dos posturas sin pacientes propios,
+   estudios incluidos ni desenlaces con medida de efecto, así que esas propiedades no se muestran.
+   n_intervencion, n_comparador y desenlaces_secundarios ya están ocultas para todos los apuntes. Agregado 2026-10-20. */
+.debate .metadata-property:is([data-property-key="n_pacientes"], [data-property-key="n_estudios_incluidos"], [data-property-key="desenlace_primario"], [data-property-key="resultado_primario"]) { display: none; }
+
+/* Editoriales (cssclasses: editorial, ver el punto 9 del procedimiento): comentan otro artículo, sin pacientes propios,
+   estudios incluidos ni desenlaces con medida de efecto; se ocultan las mismas propiedades que en los debates. Agregado 2026-10-21. */
+.editorial .metadata-property:is([data-property-key="n_pacientes"], [data-property-key="n_estudios_incluidos"], [data-property-key="desenlace_primario"], [data-property-key="resultado_primario"]) { display: none; }
+
+/* Revisiones clínicas y de rotación (cssclasses: revision-clinica):
+   se ocultan las propiedades epidemiológicas/PICO que no aplican a seminarios y revisiones formativas,
+   dejando a la vista la rotación, patología, técnicas/fármacos y perlas clínicas. Agregado 2026-10-22. */
+.revision-clinica .metadata-property:is(
+  [data-property-key="n_pacientes"],
+  [data-property-key="n_estudios_incluidos"],
+  [data-property-key="poblacion"],
+  [data-property-key="intervencion"],
+  [data-property-key="comparador"],
+  [data-property-key="desenlace_primario"],
+  [data-property-key="resultado_primario"]
+) { display: none; }
+
+
+/* Reportes de NotebookLM, apuntes de chat de NotebookLM y notas de destacados: `ficha` no se muestra en las notas
+   que también tienen `fuente`. Al PDF se llega por `fuente` y a la ficha, desde el PDF. La propiedad sigue en el YAML
+   (flashcards.py arma con ella el citekey de los reportes) y en el panel lateral. Agregado 2026-11-28. */
+:is(.markdown-source-view, .markdown-reading-view, .markdown-embed)
+.metadata-properties:has(> .metadata-property[data-property-key="fuente"])
+> .metadata-property[data-property-key="ficha"] { display: none; }

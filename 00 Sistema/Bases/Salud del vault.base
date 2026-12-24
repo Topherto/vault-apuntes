@@ -1,0 +1,235 @@
+filters:
+  or:
+    - tipo == "ficha-pdf"
+    - tipo == "estado-clase"
+formulas:
+  ficha: link(file, file.name)
+  clase_enlace: link(file, clase)
+  archivo_pdf: if(link(pdf).asFile(), link(pdf, archivo), archivo)
+  pdf_existe: if(link(pdf).asFile(), "Sí", "No")
+  sin_normalizar: categoria != "docente" && estado_nombre == "original"
+  datos_incompletos: categoria != "docente" && (if(año, false, true) || if(primer_autor, false, true) || (categoria == "articulo" && if(doi || pmid, false, true)))
+  sin_abstract: categoria == "articulo" && if(pmid, true, false) && if(conclusion_abstract, false, true)
+  sin_openalex: if(doi, true, false) && if(openalex, false, true)
+  problemas: '[if(link(pdf).asFile(), "", "PDF no encontrado"), if(estado_nombre == "duplicado-sin-renombrar", "Repetido"), if(formula.sin_normalizar, "Sin normalizar"), if(formula.datos_incompletos, "Datos incompletos"), if(formula.sin_abstract, "Sin abstract"), if(formula.sin_openalex, "Sin OpenAlex"), if(retractado, "Retractado")].filter(value)'
+properties:
+  formula.ficha:
+    displayName: Ficha
+  formula.archivo_pdf:
+    displayName: PDF
+  formula.pdf_existe:
+    displayName: ¿PDF existe?
+  formula.problemas:
+    displayName: Problemas
+  note.carpeta:
+    displayName: Carpeta
+  note.categoria:
+    displayName: Categoría
+  note.estado_nombre:
+    displayName: Estado de nombre
+  note.motivo_omision:
+    displayName: Motivo de omisión
+  note.duplicado_de:
+    displayName: Duplicado de
+  note.grupo_articulo:
+    displayName: Grupo / identificador
+  note.huella_md5:
+    displayName: Huella MD5
+  note.tamaño_kb:
+    displayName: Tamaño (KB)
+  note.año:
+    displayName: Año
+  note.primer_autor:
+    displayName: Autor
+  note.doi:
+    displayName: DOI
+  note.pmid:
+    displayName: PMID
+  note.n_referencias:
+    displayName: N.º citas en el vault
+  formula.clase_enlace:
+    displayName: Clase
+  note.grupo_curso:
+    displayName: Curso › módulo
+  note.pendientes:
+    displayName: Pendiente
+  note.compresion:
+    displayName: Compresión
+  note.mp3:
+    displayName: mp3
+  note.transcripcion:
+    displayName: Transcripción
+  note.laminas:
+    displayName: Láminas
+  note.laminas_sello:
+    displayName: Sello láminas
+  note.estado_carpeta:
+    displayName: Carpeta
+  note.actualizado:
+    displayName: Actualizado
+views:
+  - type: table
+    name: Problemas de fichas de PDF
+    filters:
+      and:
+        - tipo == "ficha-pdf"
+        - formula.problemas.length > 0
+    order:
+      - formula.ficha
+      - formula.problemas
+      - categoria
+      - carpeta
+    sort:
+      - property: carpeta
+        direction: ASC
+  - type: table
+    name: PDF no encontrado
+    filters:
+      and:
+        - tipo == "ficha-pdf"
+        - formula.pdf_existe == "No"
+    order:
+      - formula.ficha
+      - archivo
+      - carpeta
+      - categoria
+    sort:
+      - property: carpeta
+        direction: ASC
+  - type: table
+    name: Repetidos
+    filters:
+      and:
+        - tipo == "ficha-pdf"
+        - estado_nombre == "duplicado-sin-renombrar"
+    groupBy:
+      property: grupo_articulo
+      direction: ASC
+    order:
+      - formula.archivo_pdf
+      - duplicado_de
+      - carpeta
+      - tamaño_kb
+      - huella_md5
+      - n_referencias
+    sort:
+      - property: carpeta
+        direction: ASC
+  - type: table
+    name: Sin normalizar
+    filters:
+      and:
+        - tipo == "ficha-pdf"
+        - formula.sin_normalizar
+    groupBy:
+      property: categoria
+      direction: ASC
+    order:
+      - formula.archivo_pdf
+      - carpeta
+      - año
+      - primer_autor
+      - motivo_omision
+    sort:
+      - property: carpeta
+        direction: ASC
+  - type: table
+    name: Datos incompletos
+    filters:
+      and:
+        - tipo == "ficha-pdf"
+        - formula.datos_incompletos
+    groupBy:
+      property: categoria
+      direction: ASC
+    order:
+      - formula.archivo_pdf
+      - año
+      - primer_autor
+      - doi
+      - pmid
+      - carpeta
+    sort:
+      - property: carpeta
+        direction: ASC
+  - type: table
+    name: Sin abstract
+    filters:
+      and:
+        - tipo == "ficha-pdf"
+        - formula.sin_abstract
+    order:
+      - formula.ficha
+      - año
+      - primer_autor
+      - pmid
+      - carpeta
+    sort:
+      - property: año
+        direction: DESC
+  - type: table
+    name: Sin OpenAlex
+    filters:
+      and:
+        - tipo == "ficha-pdf"
+        - formula.sin_openalex
+    order:
+      - formula.ficha
+      - categoria
+      - año
+      - doi
+      - carpeta
+    sort:
+      - property: año
+        direction: DESC
+  - type: table
+    name: Retractados
+    filters:
+      and:
+        - tipo == "ficha-pdf"
+        - retractado
+    order:
+      - formula.ficha
+      - año
+      - primer_autor
+      - doi
+      - n_referencias
+  - type: table
+    name: Clases con pendientes
+    filters:
+      and:
+        - tipo == "estado-clase"
+        - n_pendientes > 0
+    groupBy:
+      property: grupo_curso
+      direction: ASC
+    order:
+      - formula.clase_enlace
+      - pendientes
+      - compresion
+      - mp3
+      - transcripcion
+      - laminas
+      - estado_carpeta
+      - actualizado
+    sort:
+      - property: actualizado
+        direction: ASC
+  - type: table
+    name: Carpetas de clase que no cumplen
+    filters:
+      and:
+        - tipo == "estado-clase"
+        - estado_carpeta == "NO CUMPLE" || estado_carpeta == "BLOQUEADO"
+    groupBy:
+      property: estado_carpeta
+      direction: ASC
+    order:
+      - formula.clase_enlace
+      - grupo_curso
+      - estado_carpeta
+      - pendientes
+      - actualizado
+    sort:
+      - property: grupo_curso
+        direction: ASC
