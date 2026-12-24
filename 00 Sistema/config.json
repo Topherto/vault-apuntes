@@ -26,6 +26,9 @@
     "openathens_redirector": "",
     "texto_reconocimiento": "",
     "pagina_prueba": "",
-    "_ayuda": "Acceso a artículos con la suscripción de tu institución vía OpenAthens (opcional). nombre: «Universidad X». openathens_redirector: «https://go.openathens.net/redirector/<dominio>?url=». texto_reconocimiento: texto (regex, sin distinguir mayúsculas) que la editorial muestra cuando reconoce tu institución, ej. «UNIVERSIDAD X». pagina_prueba: un artículo de acceso restringido para --comprobar. Tus credenciales nunca se guardan: inicias sesión a mano en el navegador."
+    "ingreso_automatico": false,
+    "opcion_ingreso": "",
+    "dominio_ingreso": "",
+    "_ayuda": "Acceso a artículos con la suscripción de tu institución vía OpenAthens (opcional). nombre: «Universidad X». openathens_redirector: «https://go.openathens.net/redirector/<dominio>?url=». texto_reconocimiento: texto (regex, sin distinguir mayúsculas) que la editorial muestra cuando reconoce tu institución, ej. «UNIVERSIDAD X». pagina_prueba: un artículo de acceso restringido para --comprobar. El sistema nunca guarda ni lee tus credenciales: inicias sesión a mano en el navegador. ingreso_automatico: true si guardaste tu clave en el gestor de contraseñas de ego lite y quieres que el sistema elija la cuenta y pulse «Ingresar» por ti; opcion_ingreso: texto (regex) de la opción de cuenta en OpenAthens, ej. «cuenta de la Universidad X»; dominio_ingreso: sitio donde escribes la clave, ej. «login.universidadx.edu»."
   }
 }

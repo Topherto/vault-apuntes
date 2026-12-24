@@ -19,7 +19,7 @@ OMISION = {
     "red": {"identificador": "vault-apuntes"},
     "respaldos": "~/.vault-apuntes/respaldos",
     "institucional": {"activo": False, "nombre": "", "openathens_redirector": "", "texto_reconocimiento": "",
-                      "pagina_prueba": ""},
+                      "pagina_prueba": "", "ingreso_automatico": False, "opcion_ingreso": "", "dominio_ingreso": ""},
 }
 
 

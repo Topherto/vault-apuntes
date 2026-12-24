@@ -9,7 +9,7 @@ Uso (desde la raíz del vault; con red, fuera del sandbox):
   python3 -I "00 Sistema/Scripts/agregar_articulo.py" [<DOI | PMID>] --pdf "~/Downloads/x.pdf" --carpeta "…" [--ejecutar]
   opciones: --navegador (si no hay PDF: ego-browser lo busca y lo baja como un usuario; una verificación la marcas tú;
             --espera MIN, 10 por omisión, también para el inicio de sesión institucional) ·
-            --sin-espera (si la sesión institucional venció, solo lo anota en la cola, sin abrir la ventana ni esperar) ·
+            --sin-espera (si la sesión institucional venció, prueba el ingreso automático si está activado y, si no, solo lo anota en la cola, sin dejar una ventana ni esperar) ·
             --sigla SIGLA (revista nueva: la agrega al glosario como aprobada) · --autor NOMBRE (apellido o nombre corto del
             grupo que va en el nombre, en vez del propuesto; no cambia el estado: con REVISAR va con --aceptar) · --aceptar (guarda también con estado REVISAR o SIGLA_NO_APROBADA) · --permitir-duplicado (sigue aunque el
             DOI/PMID ya tenga ficha) · --sin-institucional (no prueba el acceso institucional de config.json; lo usa el lote del plugin) · --sin-zotero (no busca el PDF en Zotero) ·
@@ -293,7 +293,7 @@ def esperar_sesion(r, epmc, destino, carpeta, opciones, notas, minutos, desde_co
         return None
     inst.encolar(r["doi"], carpeta, opciones, (epmc or {}).get("title", ""))
     print("   · sin sesión institucional: queda en la cola y se baja cuando la haya (institucional.py --ver-cola)", flush=True)
-    if not minutos or not inst.esperar_ingreso(minutos):
+    if not (inst.esperar_ingreso(minutos) if minutos else inst.ingreso_automatico(ceder=False) is True):
         return None
     tc._sesion_vencida[0] = False
     res = tc.via_institucional(r, os.path.dirname(destino), epmc, notas)

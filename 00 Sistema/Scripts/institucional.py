@@ -1,8 +1,9 @@
 """Descarga PDF de artículos con el acceso institucional del usuario (OpenAthens), sin leer capturas de pantalla.
 
 Configuración (opcional): la sección «institucional» de «00 Sistema/config.json» (activo, nombre, openathens_redirector,
-texto_reconocimiento, pagina_prueba). Sin ella el script no hace nada. Las credenciales nunca se guardan: la sesión
-se inicia a mano en el navegador.
+texto_reconocimiento, pagina_prueba). Sin ella el script no hace nada. Este sistema nunca lee ni guarda las
+credenciales: la sesión se inicia en el navegador, a mano o (opcional, ingreso_automatico) con la clave que el usuario
+guardó en él: ingreso.js elige la cuenta y pulsa el botón, una sola vez por clave.
 
 Uso: python3 -I "00 Sistema/Scripts/institucional.py" --iniciar-sesion   (una vez; ver abajo)
      python3 -I "00 Sistema/Scripts/institucional.py" --comprobar         (¿sigue abierta la sesión?)
@@ -62,9 +63,14 @@ PAUSA = 8          # segundos entre artículos
 # artículo de acceso restringido (config.json): si la sesión sirve, la página nombra a la institución
 PAGINA_DE_PRUEBA = _INST.get("pagina_prueba") or ""
 SALIDA = "/tmp/pdf-institucional"
+# ingreso con la clave guardada en el navegador (config.json, apagado por defecto): opción de cuenta y sitio del formulario
+OPCION = _INST.get("opcion_ingreso") or ""
+DOMINIO_CLAVE = (_INST.get("dominio_ingreso") or "").lower()
+INGRESO_AUTO = bool(ACTIVO and _INST.get("ingreso_automatico") and OPCION and DOMINIO_CLAVE)
 VAULT = os.path.dirname(os.path.dirname(DIR_SCRIPTS))
 COLA = os.path.join(VAULT, "00 Sistema", "Datos", "cola_institucional.json")   # local: fuera de git
 ESPERA_MIN = 10    # minutos que se espera el inicio de sesión
+RECHAZO = os.path.join(VAULT, "00 Sistema", "Datos", "ingreso_rechazado.json")   # la clave guardada no sirvió: no se repite
 MAX_COLA = 10      # artículos de la cola por pasada (no es para bajar bibliotecas)
 MAX_INTENTOS = 3   # tras estos fallos (que no sean de sesión) un artículo de la cola ya no se reintenta solo
 
@@ -91,16 +97,16 @@ def cerrar_espacio_descargas():
         print(f"  ego-browser: el espacio «{ESPACIO}» {m.group(1) if m else 'no respondió al cerrarlo'}", file=sys.stderr)
 
 
-def correr_js(modo, timeout=240, espacio=None, **datos):
-    """Ejecuta institucional.js en ego-browser. Devuelve el dict de la línea «RESULTADO {json}»."""
+def correr_js(modo, timeout=240, espacio=None, guion="institucional.js", **datos):
+    """Ejecuta institucional.js (o `guion`) en ego-browser. Devuelve el dict de la línea «RESULTADO {json}»."""
     if not ACTIVO:
         return {"estado": "error", "motivo": "acceso institucional no configurado (config.json → institucional)"}
     if not os.path.exists(EGO):
         return {"estado": "error", "motivo": "ego-browser no está instalado (ver Scripts.md)"}
-    if modo != "iniciar" and not _cierre[0]:   # el espacio de inicio de sesión es del usuario: no se cierra
+    if modo not in ("iniciar", "ingresar") and not _cierre[0]:   # el espacio de inicio de sesión es del usuario: no se cierra
         atexit.register(cerrar_espacio_descargas)
         _cierre[0] = True
-    with open(os.path.join(DIR_SCRIPTS, "institucional.js"), encoding="utf-8") as f:
+    with open(os.path.join(DIR_SCRIPTS, guion), encoding="utf-8") as f:
         fuente = f.read()
     entrada = {"modo": modo, "espacio": espacio or (ESPACIO_LOGIN if modo == "iniciar" else ESPACIO),
                "redirector": REDIRECTOR, "reconoce": RECONOCE, **datos}
@@ -167,6 +173,34 @@ def abrir_ingreso():
     return r.get("estado") == "entregado", r.get("motivo", "")
 
 
+def ingreso_automatico(ceder):
+    """Inicia la sesión con la clave que el navegador tiene guardada (ingreso.js): elige la cuenta y pulsa el botón. El
+    script no ve la clave. Devuelve True (sesión abierta), "ventana" (quedó en manos del usuario) o False."""
+    if not INGRESO_AUTO:
+        return False
+    if os.path.exists(RECHAZO):     # un solo intento por clave: repetirlo podría bloquear la cuenta
+        print("   · ingreso automático en pausa: la clave guardada no se aceptó. Actualízala en ego lite y entra una vez a mano.", flush=True)
+        return False
+    r = correr_js("ingresar", timeout=150, espacio=f"{ESPACIO_LOGIN} {time.strftime('%H%M%S')}", guion="ingreso.js",
+                  url=REDIRECTOR + urllib.parse.quote("https://www.sciencedirect.com", safe=""), hostOpcion="login.openathens.net",
+                  opcion=OPCION, hostClave=DOMINIO_CLAVE, destino=r"(^|\.)sciencedirect\.com$", ceder=ceder)
+    est = r.get("estado")
+    if est == "ok":
+        print(f"   ✓ {r['motivo']}", flush=True)
+        return True
+    if est == "rechazado":
+        with open(RECHAZO, "w", encoding="utf-8") as f:
+            json.dump({"fecha": time.strftime("%Y-%m-%d %H:%M")}, f)
+    print(f"   · ingreso automático: {r.get('motivo', est)}", flush=True)
+    return "ventana" if ceder and est in ("usuario", "rechazado") else False
+
+
+def ingreso_a_mano_hecho():
+    """El usuario entró por su cuenta: la clave rechazada ya no cuenta."""
+    with contextlib.suppress(FileNotFoundError):
+        os.remove(RECHAZO)
+
+
 def esperar_ingreso(minutos=ESPERA_MIN, cada=5):
     """Abre la ventana, avisa y espera a que el usuario entre. True si la sesión quedó abierta. La contraseña la escribe
     el usuario: el script solo mira el título de la pestaña y, cuando llega a ScienceDirect, comprueba la sesión."""
@@ -174,7 +208,10 @@ def esperar_ingreso(minutos=ESPERA_MIN, cada=5):
     if _llego(espacio_login() or {}) and correr_js("comprobar", prueba=prueba).get("estado") == "ok":
         print("   ✓ la sesión ya estaba abierta", flush=True)
         return True
-    ok, motivo = abrir_ingreso()
+    auto = ingreso_automatico(ceder=True)
+    if auto is True:
+        return True
+    ok, motivo = (True, "") if auto == "ventana" else abrir_ingreso()
     if not ok:
         print(f"   ✗ no se pudo abrir el inicio de sesión: {motivo}", flush=True)
         return False
@@ -191,6 +228,7 @@ def esperar_ingreso(minutos=ESPERA_MIN, cada=5):
         if _llego(e) or cerrado:
             est = correr_js("comprobar", prueba=prueba).get("estado")
             if est == "ok" or (est == "sin_acceso" and _llego(e)):
+                ingreso_a_mano_hecho()
                 print("   ✓ sesión iniciada" + (" (ya puedes cerrar esa ventana de ego lite)" if e else ""), flush=True)
                 return True
             if cerrado:
