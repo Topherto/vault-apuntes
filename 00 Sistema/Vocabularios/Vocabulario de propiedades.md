@@ -5,7 +5,7 @@ estado: vigente
 # Vocabulario de propiedades
 
 > [!note] Uso
-> Listas fijas de valores para las propiedades de clasificación. Al llenar una propiedad, usar el valor **escrito exactamente igual** que aquí; si hace falta uno nuevo, agregarlo primero en esta nota. Versión 42 (2026-12-20; historial al final), cerrada junto con la [[00 Sistema/Plantillas/Plantilla artículo|Plantilla artículo]] y la [[00 Sistema/Plantillas/Plantilla artículo por secciones|Plantilla artículo por secciones]]; el paso a paso está en [[00 Sistema/Procedimientos/Procedimiento apunte de artículo]].
+> Listas fijas de valores para las propiedades de clasificación. Al llenar una propiedad, usar el valor **escrito exactamente igual** que aquí; si hace falta uno nuevo, agregarlo primero en esta nota. Versión 43 (2026-12-27; historial al final), cerrada junto con la [[00 Sistema/Plantillas/Plantilla artículo|Plantilla artículo]] y la [[00 Sistema/Plantillas/Plantilla artículo por secciones|Plantilla artículo por secciones]]; el paso a paso está en [[00 Sistema/Procedimientos/Procedimiento apunte de artículo]].
 
 ## `tipo_estudio` (notas de artículo)
 Lista: se marcan todos los valores que correspondan. No se usan valores negativos (un estudio no aleatorizado simplemente no lleva "Aleatorizado").
@@ -84,6 +84,7 @@ Propiedades de las **fichas de PDF** (`tipo: ficha-pdf`, en `Adjuntos/Fichas de 
 
 ## Abstract de las fichas de PDF
 - **`conclusion_abstract`** (fichas de PDF, `tipo: ficha-pdf`): la sección de conclusión del abstract oficial, copiada tal cual y sin traducir, en una línea. La escribe `abstracts_fichas.py` junto con la sección `## Abstract` del cuerpo; `fichas_pdf.py` la conserva al regenerar la ficha. Solo existe si el abstract tiene secciones (en PubMed, la clasificada *CONCLUSIONS*); un abstract de un solo párrafo no la tiene, porque no se adivina. No reemplaza a `conclusion` de los apuntes, que es la conclusión de los autores leída en el artículo completo. Se ve en `Bibliografía.base`, vista *Abstracts y conclusiones*.
+- **`resumen_claude`** (fichas de PDF, `tipo: ficha-pdf`): resumen breve en español, en una línea entre comillas, redactado por Claude a partir de partes del texto del PDF, solo para artículos que no traen abstract ni puntos clave. No es texto oficial ni fuente de dosis, y no reemplaza a `conclusion_abstract` ni a la sección `## Abstract`. La escribe el asistente; `fichas_pdf.py` la conserva al regenerar la ficha. El plugin `explorador-articulos` la muestra rotulada «Resumen de Claude».
 
 ## Métricas de OpenAlex de las fichas de PDF
 Las escribe `referencias_fichas.py` al final de las propiedades, junto con la sección `## Referencias` del cuerpo; `fichas_pdf.py` las conserva al regenerar la ficha. Son datos de OpenAlex a la fecha de `fecha_openalex`, no se escriben a mano y no se actualizan solas (`--forzar` las renueva). El plugin `grafo-referencias` las usa para el tamaño y el color de los nodos.
@@ -217,4 +218,5 @@ Reglas comprobadas al armar las bases (2026-10-17):
 - **Dataview no respeta los archivos excluidos:** en consultas Dataview agregar `FROM -"00 Sistema"`. Bases sí los respeta.
 
 ## Historial de versiones
+- **Versión 43** (2026-12-27): propiedad `resumen_claude` de las fichas de PDF, que muestra el plugin `explorador-articulos`.
 - **Versión publicada** (2026-12-21): primera versión de vault-apuntes, derivada de un vault personal de residencia; el historial previo no se incluye.

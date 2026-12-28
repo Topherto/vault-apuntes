@@ -1,0 +1,9 @@
+{
+  "id": "explorador-articulos",
+  "name": "Explorador de artículos",
+  "version": "0.4.0",
+  "minAppVersion": "1.7.2",
+  "description": "Gestor de archivos en el panel izquierdo que muestra los datos de cada artículo bajo su nombre (leídos de la ficha del PDF y de tu apunte) y el detalle completo en el panel derecho. Solo escribe la fecha de lectura cuando pulsas «Leído hoy».",
+  "author": "vault-apuntes",
+  "isDesktopOnly": false
+}

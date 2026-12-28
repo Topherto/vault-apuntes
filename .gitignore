@@ -28,7 +28,7 @@
 !00 Sistema/Datos/indices_pdf.csv
 !00 Sistema/Datos/Flashcards/*.json
 
-# Plugins: solo los propios del vault (grafo-referencias, destacados-pdf); los de la comunidad se instalan desde Obsidian.
+# Plugins: solo los propios del vault (grafo-referencias, destacados-pdf, explorador-articulos); los de la comunidad se instalan desde Obsidian.
 .obsidian/plugins/*
 !.obsidian/plugins/grafo-referencias/
 !.obsidian/plugins/grafo-referencias/*.js
@@ -38,6 +38,11 @@
 !.obsidian/plugins/destacados-pdf/
 !.obsidian/plugins/destacados-pdf/main.js
 !.obsidian/plugins/destacados-pdf/manifest.json
+# explorador-articulos: el código; su data.json (ajustes) queda fuera.
+!.obsidian/plugins/explorador-articulos/
+!.obsidian/plugins/explorador-articulos/main.js
+!.obsidian/plugins/explorador-articulos/manifest.json
+!.obsidian/plugins/explorador-articulos/styles.css
 
 # Copias de trabajo de Claude Code, papelera y temas.
 .claude/worktrees/

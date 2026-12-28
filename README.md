@@ -29,7 +29,7 @@ Las reglas viven en `00 Sistema/` y los skills (`.claude/skills/`) las cargan co
 - [Obsidian](https://obsidian.md) 1.12 o posterior, con el **CLI activado**: Ajustes → General → Interfaz de línea de comandos, y registrar el CLI (agrega `obsidian` al PATH; reinicia la terminal). Los scripts lo usan para mover archivos sin romper enlaces y para verificar notas. Ver la [ayuda del CLI](https://obsidian.md/help/cli).
 - [Claude Code](https://code.claude.com/docs) con una cuenta de Claude.
 - **Whisper** para transcribir: `uv tool install openai-whisper`. La primera transcripción baja el modelo (`large-v3-turbo`, ~1,6 GB).
-- Plugins de la comunidad de Obsidian: **Dataview** y **PDF++** (necesarios); Colored Tags, Editing Toolbar, Image Toolkit, Notebook Navigator y Surfing (opcionales). Los plugins propios `grafo-referencias` y `destacados-pdf` ya vienen en `.obsidian/plugins/`.
+- Plugins de la comunidad de Obsidian: **Dataview** y **PDF++** (necesarios); Colored Tags, Editing Toolbar, Image Toolkit, Notebook Navigator y Surfing (opcionales). Los plugins propios `grafo-referencias`, `destacados-pdf` y `explorador-articulos` (carpetas con los datos y el resumen de cada artículo) ya vienen en `.obsidian/plugins/`.
 
 Opcionales:
 - **Zotero** + `uv tool install "zotero-mcp-server==0.15.1"` (da `zotero-cli`): agrega cada artículo a una colección que refleja la carpeta.
@@ -47,7 +47,7 @@ cd "Mi vault"
 
 `instalar.sh` crea las carpetas estándar y dice qué dependencias faltan (no instala nada por su cuenta). Luego:
 
-1. Abre la carpeta como vault en Obsidian («Abrir carpeta como bóveda»). Obsidian pregunta si confías en el autor, porque el vault trae dos plugins propios (`.obsidian/plugins/`, puedes leer su código): «Confiar en el autor y activar complementos» los activa. Luego instala y activa Dataview y PDF++ en Ajustes → Complementos de la comunidad, corre `python3 -I "00 Sistema/Scripts/parchear_pdfplus.py"` (corrige las vistas previas de citas de PDF++) y reinicia Obsidian. Al volver a correr `./instalar.sh` debe mostrar el nombre del vault.
+1. Abre la carpeta como vault en Obsidian («Abrir carpeta como bóveda»). Obsidian pregunta si confías en el autor, porque el vault trae tres plugins propios (`.obsidian/plugins/`, puedes leer su código): «Confiar en el autor y activar complementos» los activa. Luego instala y activa Dataview y PDF++ en Ajustes → Complementos de la comunidad, corre `python3 -I "00 Sistema/Scripts/parchear_pdfplus.py"` (corrige las vistas previas de citas de PDF++) y reinicia Obsidian. Al volver a correr `./instalar.sh` debe mostrar el nombre del vault.
 2. Edita `00 Sistema/config.json` solo si lo necesitas: todo trae valores por omisión (ver abajo).
 3. En la carpeta del vault, ejecuta `claude` y empieza por `Inicio.md`. Claude Code pedirá permiso para correr los scripts: acepta los de `00 Sistema/Scripts/`, o permítelos de una vez con la regla `Bash(python3 -I "00 Sistema/Scripts/*)` en `permissions.allow` de `.claude/settings.local.json`.
 

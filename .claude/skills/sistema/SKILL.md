@@ -8,7 +8,7 @@ argument-hint: "<qué cambiar> [solo plan]"
 
 Argumentos recibidos: `$ARGUMENTS`
 
-Este skill fija cómo se cambia el sistema del vault: scripts, procedimientos, plantillas, vocabulario, `reglas.py`, skills, subagentes, Bases, los plugins propios (`grafo-referencias`, `destacados-pdf`) y `CLAUDE.md`. Es la única fuente de la lista «qué obliga a actualizar cada cambio»; las reglas de cada flujo siguen en `00 Sistema/`.
+Este skill fija cómo se cambia el sistema del vault: scripts, procedimientos, plantillas, vocabulario, `reglas.py`, skills, subagentes, Bases, los plugins propios (`grafo-referencias`, `destacados-pdf`, `explorador-articulos`) y `CLAUDE.md`. Es la única fuente de la lista «qué obliga a actualizar cada cambio»; las reglas de cada flujo siguen en `00 Sistema/`.
 
 ## Antes de empezar
 - **No durante un apunte:** una mejora que surge en una sesión de apunte se anota en `00 Sistema/Registros/Pendientes del sistema.md` y se hace en una sesión propia.
