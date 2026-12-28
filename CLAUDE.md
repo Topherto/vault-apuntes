@@ -8,7 +8,7 @@ Vault de Obsidian para la residencia o la formación clínica: apuntes de artíc
   - notas: `apunte-articulo`, `apunte-clase`, `manual-docente`, `reporte-notebooklm`, `ampliar-nota` y `flashcards`;
   - biblioteca: `agregar-articulo` y `normalizar-pdf`;
   - clases en video: `carpeta-clase`, `laminas-clase` y `procesar-clase` (también «solo la transcripción»);
-  - el propio sistema: `sistema`.
+  - el propio sistema: `configurar` (instalación y ajustes) y `sistema` (cambios de reglas).
 - Subagentes en `.claude/agents/` (con Sonnet): `lector-fuentes`, `revisor-apunte`, `operador-lotes` y `mantenedor-vault`.
 - Sin skill propio: las Bases (`00 Sistema/Bases/`), los registros (`00 Sistema/Registros/`) y los plugins propios (`grafo-referencias`, `destacados-pdf` y `explorador-articulos`, documentados en `Scripts.md`).
 - Apuntes anteriores al sistema (sin propiedades): no migrarlos ni verificarlos salvo que se pida.

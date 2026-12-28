@@ -18,6 +18,7 @@ Todo está en español.
 | «manual docente de esta carpeta» | `manual-docente` | capítulo formativo con figuras, diagramas y algoritmos |
 | «reporte de este PDF con NotebookLM» | `reporte-notebooklm` | briefing doc junto al PDF |
 | «propón flashcards de este apunte» | `flashcards` | tarjetas en Markdown, sincronizables con Anki |
+| «configura el vault» | `configurar` | dependencias, Obsidian, plugins y ajustes, paso a paso |
 | «mejora el flujo de…» | `sistema` | cambio del propio sistema con plan por fases |
 
 Las reglas viven en `00 Sistema/` y los skills (`.claude/skills/`) las cargan con `reglas.py` antes de trabajar. La regla central (en `CLAUDE.md`): **ninguna cifra, dosis, PMID o resultado se escribe de memoria**; sale de una fuente leída en la sesión.
@@ -38,6 +39,21 @@ Opcionales:
 - **ego-browser**: acceso institucional y descarga de PDF con navegador.
 
 ## Instalación
+
+### Guiada (recomendada)
+
+Con [Claude Code](https://code.claude.com/docs) instalado, ábrelo en la carpeta donde quieras guardar tu vault (por ejemplo, `Documentos`) y pega esto:
+
+```text
+Instala y configura el vault de apuntes de https://github.com/Topherto/vault-apuntes
+1. Clónalo aquí, en una carpeta nueva llamada «Mi vault».
+2. Lee «Mi vault/.claude/skills/configurar/SKILL.md» y síguelo paso a paso, trabajando dentro de esa carpeta.
+Pregúntame lo necesario, muéstrame el plan antes de instalar algo y avísame qué debo hacer yo.
+```
+
+Claude revisa tu equipo, pregunta para qué usarás el vault, instala solo lo que apruebes y te dice qué pulsar en Obsidian. Las contraseñas las escribes siempre tú. Si ya lo clonaste, abre Claude Code en la carpeta del vault y escribe `/configurar`; sirve también para seguir donde quedaste o activar algo después (`/configurar zotero`).
+
+### A mano
 
 ```bash
 git clone https://github.com/Topherto/vault-apuntes.git "Mi vault"
@@ -65,7 +81,7 @@ cd "Mi vault"
 | `respaldos` | carpeta de respaldos de láminas y PDF originales, fuera del vault |
 | `institucional` | acceso con la suscripción de tu institución vía OpenAthens (abajo) |
 
-`python3 -I "00 Sistema/Scripts/config_vault.py"` muestra la configuración efectiva y si encuentra el vault en Obsidian.
+`python3 -I "00 Sistema/Scripts/config_vault.py"` muestra la configuración efectiva y si encuentra el vault en Obsidian; con `--poner anki.mazo_raiz="Residencia"` cambia un valor sin editar el archivo.
 
 ### Acceso institucional (opcional)
 

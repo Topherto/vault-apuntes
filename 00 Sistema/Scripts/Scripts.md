@@ -32,6 +32,10 @@ python3 -I "00 Sistema/Scripts/reglas.py" clase --parte 2 # parte siguiente
 - Muestra el procedimiento, la plantilla y, del vocabulario y de esta nota, **solo las secciones que usa el modo** (`MODOS` en el script). Omite lo que es para el usuario o para otras tareas: cómo pedir el apunte, qué revisar al terminar, el historial de versiones y el uso en Bases. Al final lista lo que no mostró, que se lee en la nota si hace falta.
 - **Por partes:** sobre unos 30 000 caracteres, Claude Code guarda la salida de un comando en un archivo, muestra 2 KB y el modelo la vuelve a leer por tramos (medido en las sesiones del vault: la mayor salida mostrada completa tuvo 29 459 caracteres y la menor guardada, 29,4 KB). Por eso corta en partes de hasta 26 000 bytes (28 000 hasta el 2026-11-12: la parte 2 de `secciones`, con 26 907 caracteres, ya se guardaba en archivo), de preferencia antes de un encabezado; cada parte termina con el comando de la siguiente y **hay que leerlas todas** antes de empezar.
 - Si un encabezado de `MODOS` no existe (porque se renombró), muestra esa nota completa y avisa al final. **Al agregar a estas notas una sección que solo sirve al usuario, o un script que use un flujo, actualizar `MODOS`.**
+## `config_vault.py` e `instalar.sh`: configuración e instalación (skill `configurar`)
+- `config_vault.py` lee `00 Sistema/config.json` y completa con los valores por omisión; sin opciones muestra la configuración efectiva y si encuentra el vault en Obsidian. `--vault`: solo el nombre. `--poner clave=valor [clave=valor …]`: cambia valores conservando el orden y las ayudas; una clave desconocida o un valor que no corresponde detiene todo sin escribir.
+- `./instalar.sh` crea las carpetas estándar y revisa dependencias, ubicación (nube), git, plugins y el nombre en Obsidian. No instala nada y se puede repetir.
+
 ## `pdf_info.py`: ubicar tablas y figuras (puntos 2 y 4.2)
 ```
 uv run -q --with pymupdf --with pillow python -I "00 Sistema/Scripts/pdf_info.py" info "ruta/articulo.pdf"

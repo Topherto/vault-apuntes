@@ -4,6 +4,7 @@ Uso desde otro script (que ya agrega DIR_SCRIPTS a sys.path, o lo carga por ruta
     import config_vault as cfg
     cfg.CFG["anki"]["mazo_raiz"], cfg.nombre_vault(), cfg.RESPALDOS
 Por línea de comandos: python3 -I "00 Sistema/Scripts/config_vault.py"  (muestra la configuración efectiva)
+  … --poner clave=valor [clave=valor …]   cambia config.json sin tocar lo demás, p. ej. --poner anki.mazo_raiz="Residencia"
 """
 import copy, json, os, subprocess, sys, unicodedata
 
@@ -66,7 +67,42 @@ def nombre_vault(timeout=30):
     return ""
 
 
+def poner(pares):
+    """Cambia valores de config.json conservando el orden y las ayudas. Valida todo antes de escribir."""
+    try:
+        with open(ARCHIVO, encoding="utf-8") as f:
+            datos = json.load(f)
+    except FileNotFoundError:
+        datos = {}
+    except ValueError as e:
+        sys.exit(f"config.json no es JSON válido ({e}): corrígelo antes de cambiarlo")
+    hechos = []
+    for par in pares:
+        clave, igual, valor = par.partition("=")
+        partes, ref = clave.strip().split("."), OMISION
+        for p in partes:
+            ref = ref.get(p) if isinstance(ref, dict) else None
+        if not igual or ref is None or isinstance(ref, dict):
+            sys.exit(f"«{par}» no es una clave conocida (forma: clave=valor; las claves, en config_vault.py sin opciones). No se cambió nada")
+        if isinstance(ref, bool):
+            if valor.lower() not in ("true", "false"):
+                sys.exit(f"{clave} acepta true o false. No se cambió nada")
+            valor = valor.lower() == "true"
+        d = datos
+        for p in partes[:-1]:
+            d = d.setdefault(p, {})
+        d[partes[-1]] = valor
+        hechos.append(f"{clave} = {json.dumps(valor, ensure_ascii=False)}")
+    with open(ARCHIVO + ".tmp", "w", encoding="utf-8") as f:
+        f.write(json.dumps(datos, ensure_ascii=False, indent=2) + "\n")
+    os.replace(ARCHIVO + ".tmp", ARCHIVO)
+    print("\n".join(hechos))
+
+
 if __name__ == "__main__":
+    if sys.argv[1:2] == ["--poner"] and len(sys.argv) > 2:
+        poner(sys.argv[2:])
+        sys.exit(0)
     if sys.argv[1:] == ["--vault"]:          # para scripts de shell (verificar.sh)
         n = nombre_vault()
         print(n) if n else sys.exit(1)
