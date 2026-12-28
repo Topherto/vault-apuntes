@@ -18,12 +18,20 @@ const CLASIFICAR = String.raw`(() => {
   const links = [...document.querySelectorAll('a[href]')]
   const pii = (location.pathname.match(/\/pii\/([A-Za-z0-9]+)/) || [])[1]
   const meta = [...document.querySelectorAll('meta[name="citation_pdf_url"]')].map(x => x.content)[0] || null
-  let pdf = meta
+  // NEJM: la página trae también el PDF del protocolo y del apéndice; vale solo /doi/pdf/<DOI de ESTE artículo>
+  const nejm = /(^|\.)nejm\.org$/.test(location.hostname)
+  const doiNejm = nejm ? (location.pathname.match(/\/doi\/(?:[a-z]+\/)?(10\.1056\/[^\/]+)$/i) || [])[1] : null
+  let pdf = nejm ? null : meta
+  if (doiNejm) {
+    const a = links.find(a => a.hostname === location.hostname &&
+      a.pathname.toLowerCase() === '/doi/pdf/' + doiNejm.toLowerCase())
+    pdf = a ? a.href : null
+  }
   if (!pdf && pii) {  // ScienceDirect: el enlace «View PDF» de ESTE artículo (la página trae los de otros)
     const a = links.find(a => a.href.includes('/pii/' + pii + '/pdf') && /pdf/i.test(a.innerText))
     pdf = a ? a.href : null
   }
-  if (!pdf) {         // genérico: un enlace cuyo texto o dirección diga PDF
+  if (!pdf && !nejm) {   // genérico: un enlace cuyo texto o dirección diga PDF
     const a = links.find(a => /(^|\s)(view|download|full[- ]?text)?\s*pdf(\s|$)/i.test(a.innerText.trim()) && /pdf/i.test(a.href))
     pdf = a ? a.href : null
   }

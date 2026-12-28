@@ -238,5 +238,12 @@ Nombre corto de un grupo de autores con nombre propio reconocible (regla del usu
 | `FluidsBarriersCNS` | sí | Fluids Barriers CNS | Fluids and barriers of the CNS | 1 | PubMed | NLM sin espacios | Aprobada 2026-12-13 al ordenar curso C (Canac 2020) |
 | `NeurocritCare` | sí | Neurocrit Care | Neurocritical care | 2 | PubMed | NLM sin espacios | Aprobada 2026-12-13 al ordenar curso C (Treggiari 2023); ya la usaba el PDF de NCS 2013 |
 | `EurJPain` | sí | Eur J Pain | European journal of pain (London, England) | 1 | PubMed | NLM sin espacios (reglas 5 y 8: sigla de 2 o 3 letras) | Aprobada 2026-12-14 al agregar Saito 2025 con agregar_articulo.py |
+| `JAMAPediatr` | sí | JAMA Pediatr | JAMA pediatrics | 0 | PubMed | NLM sin espacios (reglas 5 y 8: sigla de 2 o 3 letras) | Agregada 2026-12-27 |
+| `LancetRespirMed` | sí | Lancet Respir Med | The Lancet. Respiratory medicine | 0 | PubMed | NLM sin espacios (reglas 5 y 8: sigla de 2 o 3 letras) | Agregada 2026-12-27 |
+| `LancetNeurol` | sí | Lancet Neurol | The Lancet. Neurology | 0 | PubMed | NLM sin espacios (reglas 5 y 8: sigla de 2 o 3 letras) | Agregada 2026-12-27 |
+| `IntJStroke` | sí | Int J Stroke | International journal of stroke : official journal of the International Stroke Society | 0 | PubMed | NLM sin espacios (reglas 5 y 8: sigla de 2 o 3 letras) | Agregada 2026-12-27 |
+| `AmJCardiol` | sí | Am J Cardiol | The American journal of cardiology | 0 | PubMed | NLM sin espacios (reglas 5 y 8: sigla de 2 o 3 letras) | Agregada 2026-12-27 |
+| `Neurology` | sí | Neurology | Neurology | 0 | PubMed | una palabra (regla 3) | Agregada 2026-12-27 |
+| `TransfusMedHemother` | sí | Transfus Med Hemother | Transfusion medicine and hemotherapy : offizielles Organ der Deutschen Gesellschaft fur Transfusionsmedizin und Immunhamatologie | 0 | PubMed | NLM sin espacios (reglas 5 y 8: sigla de 2 o 3 letras) | Agregada 2026-12-27 |
 
 *PDF* = archivos del vault con DOI resuelto en esa revista (PubMed o Crossref, 2026-10-30). No es el número de artículos distintos: hay copias.

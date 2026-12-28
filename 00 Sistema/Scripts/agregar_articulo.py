@@ -266,7 +266,19 @@ def bajar_pdf(r, epmc, destino, usar_zotero, usar_inst):
         if res:
             shutil.move(res["adjuntar"], destino)
             return f"Acceso institucional (OpenAthens, {tc.institucional.NOMBRE})", notas
+        if tomar_manuscrito(destino, notas):
+            return f"Acceso institucional (OpenAthens, {tc.institucional.NOMBRE})", notas
     return None, notas
+
+
+def tomar_manuscrito(destino, notas):
+    """Si la vía institucional acaba de dejar un manuscrito aceptado (estado «revisar»), lo pasa a `destino`: el paso 3 lo
+    vuelve a comprobar y el 4 lo deja en REVISAR."""
+    ruta = os.path.join(os.path.dirname(destino), "institucional.tmp.pdf.manuscrito")
+    if not (notas and notas[-1].startswith("acceso institucional: revisar") and os.path.isfile(ruta)):
+        return False
+    shutil.move(ruta, destino)
+    return True
 
 
 def opciones_cola(args):
@@ -299,6 +311,8 @@ def esperar_sesion(r, epmc, destino, carpeta, opciones, notas, minutos, desde_co
     res = tc.via_institucional(r, os.path.dirname(destino), epmc, notas)
     if res:
         shutil.move(res["adjuntar"], destino)
+        return f"Acceso institucional (OpenAthens, {inst.NOMBRE})"
+    if tomar_manuscrito(destino, notas):
         return f"Acceso institucional (OpenAthens, {inst.NOMBRE})"
     if not tc._sesion_vencida[0]:      # con sesión y aun así sin PDF: esperar no lo arregla
         inst.quitar_de_cola(r["doi"], carpeta)
@@ -752,7 +766,17 @@ def main():
     print(f"   ✓ {fuente} · {paginas or '?'} páginas{aviso_pag}")
     if "--desde-cola" not in op:            # el PDF ya está y hay quien vea el resultado: sale de la cola
         tc.institucional.quitar_de_cola(r.get("doi"), carpeta)
-    if motivo := suplemento(pdf_tmp, paginas, esperadas):
+    aviso_manuscrito = ""
+    motivo = suplemento(pdf_tmp, paginas, esperadas)
+    if motivo and not suplemento(pdf_tmp, None, None):   # rechazado solo por el número de páginas: ¿manuscrito aceptado?
+        senal = tc.institucional.es_manuscrito(pdf_tmp, (epmc or {}).get("title"),
+                                               re.sub(r"\s+\S+$", "", (epmc or {}).get("authorString", "").split(",")[0].strip(" .")),
+                                               r.get("doi"))
+        if senal:
+            aviso_manuscrito = f"parece el manuscrito aceptado, no la versión final de la revista: {senal}, {motivo}"
+            print(f"   ⚠ {aviso_manuscrito}")
+            motivo = ""
+    if motivo:
         os.replace(pdf_tmp, os.path.join(trabajo, "suplemento.rechazado.pdf"))   # al repetir se vuelve a buscar
         sys.exit(f"   ✗ el PDF no es el artículo sino material suplementario ({motivo}). Repetir con --navegador y "
                  "descargar el PDF del artículo, o pasarlo con --pdf RUTA.")
@@ -774,6 +798,10 @@ def main():
     if confirmado := confirmar_anio(res):
         res["estado"], res["confianza"] = "LISTO", "alta"
         res["avisos"].append(confirmado)
+    if aviso_manuscrito:
+        res["avisos"].append(aviso_manuscrito)
+        if res["estado"] == "LISTO":
+            res["estado"], res["confianza"] = "REVISAR", "media"
     guia = False
     if res["nombre"] and "--como-articulo" not in op and (res.get("pmid") or r.get("pmid")) and es_guia(res.get("pmid") or r["pmid"]):
         from validar_guias import SOCIEDADES_APROBADAS

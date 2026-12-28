@@ -104,9 +104,10 @@ def leer_secciones(ruta_ficha):
 # Propiedades de una línea que escriben abstracts_fichas.py (conclusion_abstract), referencias_fichas.py (las de
 # OpenAlex, misma lista que su PROPS) y relaciones_fichas.py (editorial…fecha_pubmed, su PROPS): se conservan al
 # reescribir la ficha. `destacados` (la nota de destacados del PDF) la escribe el plugin destacados-pdf.
+# `resumen_claude` (resumen redactado por Claude para los PDF sin abstract) lo escribe el asistente.
 CAMPOS_CONSERVADOS = ("conclusion_abstract", "openalex", "citas_globales", "fwci", "percentil_citas", "tema_openalex",
                       "tipo_openalex", "acceso_abierto", "retractado", "refs_openalex", "fecha_openalex", "editorial", "comentarios", "cartas",
-                      "errata", "suplementario", "pmcid", "fecha_pubmed", "destacados")
+                      "errata", "suplementario", "pmcid", "fecha_pubmed", "destacados", "resumen_claude")
 
 
 def leer_conservados(ruta_ficha):

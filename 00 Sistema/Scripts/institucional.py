@@ -35,7 +35,8 @@ Cómo funciona (probado el 2026-10-27 con ScienceDirect):
    que termine en el PDF firmado. Todo el diagnóstico es texto: no hay capturas.
  - Cada PDF se verifica antes de usarse: debe traer el DOI o el título del artículo en sus 2 primeras páginas y
    no tener menos páginas que el rango publicado (Crossref). Si no coincide, se descarta y se informa (queda como
-   .rechazado). Un escaneo sin texto seleccionable solo puede comprobarse por el número de páginas: se acepta con
+   .rechazado). Si excede las páginas pero es un manuscrito aceptado (es_manuscrito), el estado es «revisar» y queda
+   como .manuscrito: no se adjunta a Zotero, y agregar_articulo.py lo propone en REVISAR. Un escaneo sin texto seleccionable solo puede comprobarse por el número de páginas: se acepta con
    el aviso «escaneado» y conviene mirar su primera página.
  - Con --pendientes: adjunta el PDF al ítem con zotero-cli attach, quita la etiqueta y, si el ítem ya tenía PDF,
    solo quita la etiqueta. Un ítem duplicado con el mismo DOI no se borra ni se fusiona (eso lo decide el usuario).
@@ -43,7 +44,7 @@ Cómo funciona (probado el 2026-10-27 con ScienceDirect):
    (verificación anti-robot, 403). Las editoriales prohíben las descargas masivas automáticas: es para los pocos
    artículos pendientes de un apunte, no para bajar bibliotecas.
 """
-import atexit, contextlib, fcntl, json, os, re, shutil, subprocess, sys, time, urllib.error, urllib.parse, urllib.request
+import atexit, contextlib, fcntl, json, os, re, shutil, subprocess, sys, time, unicodedata, urllib.error, urllib.parse, urllib.request
 sys.path.insert(0, os.path.dirname(os.path.abspath(__file__)))  # config_vault.py (con -I no está en sys.path)
 import config_vault as cv  # noqa: E402
 
@@ -178,18 +179,24 @@ def ingreso_automatico(ceder):
     script no ve la clave. Devuelve True (sesión abierta), "ventana" (quedó en manos del usuario) o False."""
     if not INGRESO_AUTO:
         return False
-    if os.path.exists(RECHAZO):     # un solo intento por clave: repetirlo podría bloquear la cuenta
+    return entrar_con_clave(ceder, RECHAZO, f"{ESPACIO_LOGIN} {time.strftime('%H%M%S')}",
+                            url=REDIRECTOR + urllib.parse.quote("https://www.sciencedirect.com", safe=""),
+                            hostOpcion="login.openathens.net", opcion=OPCION, hostClave=DOMINIO_CLAVE,
+                            destino=r"^([^/]+\.)?sciencedirect\.com/")
+
+
+def entrar_con_clave(ceder, rechazo, espacio, **sitio):
+    """Corre ingreso.js en un sitio. Mismo resultado que ingreso_automatico()."""
+    if os.path.exists(rechazo):     # un solo intento por clave: repetirlo podría bloquear la cuenta
         print("   · ingreso automático en pausa: la clave guardada no se aceptó. Actualízala en ego lite y entra una vez a mano.", flush=True)
         return False
-    r = correr_js("ingresar", timeout=150, espacio=f"{ESPACIO_LOGIN} {time.strftime('%H%M%S')}", guion="ingreso.js",
-                  url=REDIRECTOR + urllib.parse.quote("https://www.sciencedirect.com", safe=""), hostOpcion="login.openathens.net",
-                  opcion=OPCION, hostClave=DOMINIO_CLAVE, destino=r"(^|\.)sciencedirect\.com$", ceder=ceder)
+    r = correr_js("ingresar", timeout=150, espacio=espacio, guion="ingreso.js", ceder=ceder, **sitio)
     est = r.get("estado")
     if est == "ok":
         print(f"   ✓ {r['motivo']}", flush=True)
         return True
     if est == "rechazado":
-        with open(RECHAZO, "w", encoding="utf-8") as f:
+        with open(rechazo, "w", encoding="utf-8") as f:
             json.dump({"fecha": time.strftime("%Y-%m-%d %H:%M")}, f)
     print(f"   · ingreso automático: {r.get('motivo', est)}", flush=True)
     return "ventana" if ceder and est in ("usuario", "rechazado") else False
@@ -359,7 +366,8 @@ def resolver_doi(doi):
         candidatos.append(primaria)
     # doi.org al final: en Ovid o Silverchair (Pediatrics) el redirector sí autentica la dirección a la que llega
     candidatos.append(f"https://doi.org/{doi}")
-    return {"titulo": titulo, "esperadas": paginas_de_rango(j.get("page")), "candidatos": candidatos}
+    autor = ((j.get("author") or [{}])[0]).get("family") or ""
+    return {"titulo": titulo, "autor": autor, "esperadas": paginas_de_rango(j.get("page")), "candidatos": candidatos}
 
 
 # --- verificación del PDF -----------------------------------------------------------------------------------------
@@ -384,7 +392,47 @@ def _es_suplemento(texto_p1, paginas, esperadas):
     return ""
 
 
-def verificar_pdf(ruta, doi, titulo, esperadas):
+# Manuscrito aceptado (repositorios): el artículo a doble espacio, con más páginas que el publicado.
+VERSION_MANUSCRITO = re.compile(r"peer[- ]reviewed version|accepted (version|manuscript)|author'?s? (accepted )?manuscript|"
+                                r"post-?print", re.I)
+NO_ARTICULO = re.compile(r"(study|trial|clinical|research) protocol|protocol (version|number|for\b)|statistical analysis plan|"
+                         r"supplementa\w+ (appendix|material)", re.I)
+
+
+def _plano(s):
+    s = unicodedata.normalize("NFKD", re.sub(r"<[^>]+>", "", s or ""))
+    return _norm("".join(c for c in s if not unicodedata.combining(c)))
+
+
+def es_manuscrito(ruta, titulo, autor, doi):
+    """Señal por la que el PDF es un manuscrito aceptado de ESTE artículo; '' si no se puede asegurar (entonces se rechaza).
+    Pide todo: título, y primer autor o DOI, en las 3 primeras páginas; nada de protocolo o suplemento en ellas; la versión
+    declarada o líneas numeradas; y encabezados propios de resultados, discusión y referencias (un protocolo no los trae)."""
+    pdftotext = shutil.which("pdftotext") or "/opt/homebrew/bin/pdftotext"
+    try:
+        paginas = subprocess.run([pdftotext, "-enc", "UTF-8", ruta, "-"], capture_output=True, text=True,
+                                 timeout=60).stdout.split("\f")
+    except Exception:
+        return ""
+    inicio = "\n".join(l for p in paginas[:3] for l in p.splitlines() if not re.fullmatch(r"\s*\d+\s*", l))
+    plano, palabras, apellido = _plano(inicio), _plano(titulo).split()[:8], _plano(autor)
+    if len(palabras) < 4 or " ".join(palabras) not in plano or NO_ARTICULO.search(" ".join(inicio.split())):
+        return ""
+    if not ((apellido and f" {apellido} " in f" {plano} ") or (doi and doi.lower() in re.sub(r"\s+", "", inicio.lower()))):
+        return ""
+    if not all(any(re.search(rf"^\s*(\d+\s+)?{h}\s*:?\s*$", p, re.I | re.M) for p in paginas)
+               for h in ("results", "discussion", "references")):
+        return ""
+    if m := VERSION_MANUSCRITO.search(" ".join(inicio.split())):
+        return f"dice «{m.group(0)}»"
+    numeradas = 0
+    for p in paginas[:5]:
+        n = [int(l) for l in p.splitlines() if re.fullmatch(r"\s*\d{1,4}\s*", l)]
+        numeradas += len(n) >= 10 and sum(b > a for a, b in zip(n, n[1:])) >= 0.8 * (len(n) - 1)
+    return "tiene las líneas numeradas" if numeradas >= 3 else ""
+
+
+def verificar_pdf(ruta, doi, titulo, esperadas, autor=""):
     """El PDF debe ser el artículo (DOI o título en sus 2 primeras páginas) y no tener menos páginas que el rango."""
     pdftotext = shutil.which("pdftotext") or "/opt/homebrew/bin/pdftotext"
     pdfinfo = shutil.which("pdfinfo") or "/opt/homebrew/bin/pdfinfo"
@@ -400,11 +448,14 @@ def verificar_pdf(ruta, doi, titulo, esperadas):
     except Exception:
         p1 = ""
     if motivo := _es_suplemento(p1, paginas, esperadas):
+        if not _es_suplemento(p1, None, None) and (senal := es_manuscrito(ruta, titulo, autor, doi)):   # solo por las páginas
+            return {"ok": False, "manuscrito": True, "paginas": paginas,
+                    "motivo": f"parece el manuscrito aceptado, no la versión de la revista: {senal}, {motivo}"}
         return {"ok": False, "paginas": paginas, "motivo": f"es material suplementario, no el artículo ({motivo})"}
     plano = re.sub(r"\s+", "", texto.lower())
     por_doi = doi.lower() in plano
-    palabras = _norm(titulo).split()[:8]
-    por_titulo = len(palabras) >= 4 and " ".join(palabras) in _norm(texto)
+    palabras = _plano(titulo).split()[:8]   # _plano deshace las ligaturas del PDF («Eﬃcacy», Lancet) y las tildes
+    por_titulo = len(palabras) >= 4 and " ".join(palabras) in _plano(texto)
     if len(plano) < 100 and esperadas and paginas == esperadas:   # escaneo sin capa de texto (p. ej. artículos de 1993)
         return {"ok": True, "paginas": paginas, "esperadas": esperadas, "incompleto": False, "sin_texto": True,
                 "motivo": f"{paginas} páginas ⚠ escaneado: no se pudo comprobar el título; verificado solo por el número "
@@ -424,7 +475,10 @@ def descargar(doi, destino):
     r = correr_js("descargar", candidatos=info["candidatos"], archivo=os.path.abspath(destino))
     if r.get("estado") != "ok":
         return r
-    v = verificar_pdf(destino, doi, info["titulo"], info["esperadas"])
+    v = verificar_pdf(destino, doi, info["titulo"], info["esperadas"], info["autor"])
+    if v.get("manuscrito"):
+        os.replace(destino, destino + ".manuscrito")
+        return {"estado": "revisar", "motivo": v["motivo"]}
     if not v["ok"]:
         os.replace(destino, destino + ".rechazado")
         return {"estado": "rechazado", "motivo": v["motivo"]}

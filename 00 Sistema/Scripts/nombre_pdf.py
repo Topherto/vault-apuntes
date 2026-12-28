@@ -49,7 +49,10 @@ def nfc(s):
 
 
 def sin_tildes(s):
-    return "".join(c for c in unicodedata.normalize("NFD", s or "") if unicodedata.category(c) != "Mn")
+    """Para comparar: sin tildes y con las ligaduras del PDF separadas («Eﬃcacy» → «Efficacy»). Solo las ligaduras: con NFKD
+    completo, el superíndice de una nota («trial²») pasaría a ser parte de la palabra."""
+    s = re.sub("[\ufb00-\ufb06]", lambda m: unicodedata.normalize("NFKC", m[0]), s or "")
+    return "".join(c for c in unicodedata.normalize("NFD", s) if unicodedata.category(c) != "Mn")
 
 
 def norm_rev(s):
@@ -604,6 +607,7 @@ def autoprueba():
     ig(len(t) <= 60 and any("recortado" in a for a in av), True, "aviso de recorte")
     ig(titulo_corto("Hypotension: a review of the evidence")[0], "Hypotension a review of the evidence", "una palabra antes de «:»")
     ig(titulo_corto("Lung <i>Isolation</i>")[0], "Lung Isolation", "etiquetas HTML")
+    ig(palabras_norm("E\ufb03cacy pro\ufb01le \ufb02ow trial\u00b2"), ["efficacy", "profile", "flow", "trial"], "ligaduras del PDF")
     ig(titulo_corto("Induction and maintenance of propofol anaesthesia. A manual infusion scheme.")[0], "Induction and maintenance of propofol anaesthesia", "sin punto final tras recortar")
     ig(titulo_corto("Effect of Piperacillin-Tazobactam vs Meropenem on 30-Day Mortality for Patients With E coli or Klebsiella pneumoniae Bloodstream Infection")[0],
        "Effect of Piperacillin-Tazobactam vs Meropenem", "corta antes de la preposición")

@@ -30,13 +30,16 @@ const MIRAR = () => {
   const espera = /preparing to download|preparando la descarga|please wait|checking your browser/i.test(txt.slice(0, 1500))
   const meta = (document.querySelector('meta[name="citation_pdf_url"]') || {}).content || null
   const nombre = (e) => ((e.innerText || '') + ' ' + (e.getAttribute('aria-label') || '') + ' ' + (e.getAttribute('title') || '')).replace(/\s+/g, ' ').trim()
+  // material suplementario: por su texto («additional data file» en PMC) o por su archivo (PMC /bin/, -s001.pdf, mmc1.pdf, /doi/suppl/)
+  const esSuplemento = (n, href) => /supplement|suplement|suppl\b|appendix|additional (data )?files?|supporting information|\bprotocol\b|disclosure|data sharing/i.test(n) ||
+    /supplement|suplement|appendix|\/suppl(_file)?\/|\/bin\/|[-_.]s\d{3}\.pdf|[-_\/]mmc\d+\.pdf/i.test(href)
   const clics = []
   for (const e of document.querySelectorAll('a[href], button, [role="button"]')) {
     if (!visible(e)) continue
     const n = nombre(e), href = e.href || ''
     const esPdf = /^(download|descargar|view|ver|get|full[- ]?text)?\s*(article\s+)?pdf\b|\bpdf\s*\(|\b(view|download|descargar|get)\s+(the\s+)?(article\s+|full\s+)?pdf\b/i.test(n) ||
       (meta && href === meta) || /\/(pdf|epdf|pdfdirect|pdfft)(\/|\?|$)|\.pdf(\?|$)/i.test(href)
-    if (!esPdf || /supplement|suplement|appendix|figure|citation|ris\b/i.test(n + ' ' + href)) continue
+    if (!esPdf || esSuplemento(n, href) || /figure|citation|ris\b/i.test(n + ' ' + href)) continue
     clics.push({ n: n.slice(0, 60), href: href.slice(0, 300), puntaje: (meta && href === meta ? 3 : 0) + (/pdf/i.test(n) ? 2 : 0) + (/download|descargar/i.test(n) ? 1 : 0) })
   }
   clics.sort((a, b) => b.puntaje - a.puntaje)
@@ -82,6 +85,7 @@ try {
     try { await page.goto(ENTRADA.url, { timeout: 60000 }) } catch (e) { log('PASO goto: ' + e.message.slice(0, 120)) }
   }
   const usados = new Set()
+  let bajada = null   // una sola espera de descarga a la vez: ego-browser rechaza abrir otra en la misma página
   let cookiesHecho = false, retoDesde = 0, metaUsada = false, final = null, vacias = 0
   while (!final && quedan() > 0) {
     await page.waitForTimeout(2000)
@@ -113,7 +117,11 @@ try {
     const destino = m.clics.find(c => !usados.has(c.href || c.n))
     if (destino) {
       usados.add(destino.href || destino.n)
-      const bajada = page.waitForEvent('download', { timeout: 20000 }).catch(() => null)
+      if (!bajada) {
+        const p = page.waitForEvent('download', { timeout: 20000 }).catch(() => null)
+        bajada = p; p.then((d) => { if (!d && bajada === p) bajada = null })
+      }
+      const enCurso = bajada.then((d) => d || new Promise(() => {}))   // si vence sin descarga, manda el plazo de abajo
       const sel = destino.href ? `loc=href:${destino.href}` : `text="${destino.n}"`
       let recibo = {}
       try { recibo = await page.click(sel, { label: 'Abrir el PDF del artículo' }) || {} }
@@ -121,8 +129,8 @@ try {
         try { recibo = await page.click(`text="${destino.n}"`, { label: 'Abrir el PDF del artículo' }) || {} } catch (e2) { log('PASO clic fallido: ' + e2.message.slice(0, 120)); continue }
       }
       log('PASO clic: ' + destino.n)
-      if (recibo.popups && recibo.popups.length) { page = task.page(recibo.popups[0].label); log('PASO pestaña nueva ' + page.label) }
-      const d = await Promise.race([bajada, page.waitForTimeout(6000).then(() => null)])
+      if (recibo.popups && recibo.popups.length) { page = task.page(recibo.popups[0].label); bajada = null; log('PASO pestaña nueva ' + page.label) }
+      const d = await Promise.race([enCurso, page.waitForTimeout(6000).then(() => null)])
       if (d) { await d.saveAs(ENTRADA.archivo); final = { estado: 'ok', via: 'descarga', archivo: d.suggestedFilename() }; break }
       continue
     }
